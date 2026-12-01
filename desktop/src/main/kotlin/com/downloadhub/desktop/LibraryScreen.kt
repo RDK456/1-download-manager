@@ -2382,13 +2382,13 @@ private fun EmptyList(filtered: Boolean, onNew: () -> Unit, onFind: () -> Unit, 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // A meter with nothing on it, sweeping like a tuner looking for a station.
-        val sweep by androidx.compose.animation.core.rememberInfiniteTransition(label = "no-signal").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400)),
-            label = "sweep"
-        )
+        // A meter with nothing on it, sweeping like a tuner looking for a station. A few
+        // times only: for ever kept the window redrawing, about 40% of a core doing nothing.
+        val sweep = remember { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(filtered) {
+            sweep.animateTo(1f, androidx.compose.animation.core.repeatable(3, androidx.compose.animation.core.tween(2400)))
+            sweep.snapTo(0f)
+        }
         Text(
             if (filtered) "NO MATCH" else "NO SIGNAL",
             fontFamily = Mono,
@@ -2398,7 +2398,7 @@ private fun EmptyList(filtered: Boolean, onNew: () -> Unit, onFind: () -> Unit, 
             color = AppTheme.Palette.onSurface
         )
         Spacer(Modifier.height(10.dp))
-        SignalBar(sweep, AppTheme.Palette.faint, live = false, modifier = Modifier.width(220.dp).height(8.dp), segments = 20)
+        SignalBar(sweep.value, AppTheme.Palette.faint, live = false, modifier = Modifier.width(220.dp).height(8.dp), segments = 20)
         Spacer(Modifier.height(14.dp))
         Text(
             if (filtered) "Nothing matches this filter" else "Nothing downloading yet",

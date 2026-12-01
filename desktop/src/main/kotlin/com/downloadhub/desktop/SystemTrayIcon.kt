@@ -72,6 +72,7 @@ class SystemTrayIcon(
             icon.addActionListener { onShow() }
             tray.add(icon)
             trayIcon = icon
+            HiddenFrameSpin.watch()
         }
     }
 
