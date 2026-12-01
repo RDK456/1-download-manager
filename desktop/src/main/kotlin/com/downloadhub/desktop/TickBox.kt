@@ -2,7 +2,8 @@ package com.downloadhub.desktop
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,7 +45,12 @@ fun TickBox(
     Box(
         Modifier
             .size(size)
-            .clickable(enabled = enabled && onChange != null) { onChange?.invoke(!checked) },
+            // A checkbox to a screen reader, with its state. Without a handler it is only
+            // the picture inside a row that is itself the checkbox.
+            .then(
+                if (onChange == null) Modifier
+                else Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
+            ),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -99,10 +105,10 @@ fun TickRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onChange(!checked) }
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
             .padding(vertical = 3.dp)
     ) {
-        TickBox(checked = checked, onChange = if (enabled) onChange else null, enabled = enabled)
+        TickBox(checked = checked, enabled = enabled)
         Column(Modifier.padding(start = 8.dp)) {
             Text(
                 label,

@@ -1420,28 +1420,28 @@ private fun SettingsScreen(
         SettingsSection("General") {
             SettingsNavRow(
                 icon = Lucide.Download,
-                title = "Download settings",
-                subtitle = "Folder, simultaneous downloads, speed limit, retries"
+                title = stringResource(R.string.title_download_settings),
+                subtitle = stringResource(R.string.settings_download_settings_hint)
             ) { onDownloadSettings() }
             SettingsNavRow(
                 icon = Lucide.Palette,
-                title = "Themes",
-                subtitle = "Two-tone colour scheme, light or dark"
+                title = stringResource(R.string.title_themes),
+                subtitle = stringResource(R.string.settings_themes_hint)
             ) { onThemes() }
             SettingsNavRow(
                 icon = Lucide.Clock,
-                title = "Queues",
-                subtitle = "Named queues that start and stop on a schedule"
+                title = stringResource(R.string.title_queues),
+                subtitle = stringResource(R.string.settings_queues_hint)
             ) { onQueues() }
             SettingsNavRow(
                 icon = Lucide.SlidersHorizontal,
-                title = "Advanced",
-                subtitle = "Categories, proxy, speed limits, BitTorrent, IP filter"
+                title = stringResource(R.string.title_advanced),
+                subtitle = stringResource(R.string.settings_advanced_hint)
             ) { onAdvanced() }
             SettingsNavRow(
                 icon = Lucide.Rss,
-                title = "RSS feeds",
-                subtitle = "Subscribe to feeds and download matching articles automatically"
+                title = stringResource(R.string.title_rss),
+                subtitle = stringResource(R.string.settings_rss_hint)
             ) { onRss() }
             SettingsNavRow(
                 icon = Lucide.Info,

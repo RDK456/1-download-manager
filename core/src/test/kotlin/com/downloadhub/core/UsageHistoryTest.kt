@@ -25,6 +25,25 @@ class UsageHistoryTest {
     }
 
     @Test
+    fun meteredBytesCountOnceEvenForAFileNeverSeenRunning() {
+        val file = File.createTempFile("usage", ".txt").apply { delete(); deleteOnExit() }
+        val usage = UsageHistory(file)
+        fun metered(bytes: Long, running: Boolean) = UsageHistory.Sample("a", bytes, 0, running, metered = true)
+        usage.observe(listOf(metered(0, running = false)), 100, 0, meterTotal = 0)
+        usage.observe(listOf(metered(900, running = false)), 100, 1_000, meterTotal = 900) // started and ended unseen
+        usage.observe(listOf(metered(900, running = true)), 100, 2_000, meterTotal = 900)
+        usage.observe(listOf(metered(5_000, running = true)), 100, 3_000, meterTotal = 1_000) // a re-check
+        assertEquals(1_000L, usage.recent(100, 1).single().bytes)
+    }
+
+    @Test
+    fun anEnginesOwnTotalIsAddedOnceAndStartsAgainWhenItDrops() {
+        val before = NetworkMeter.bytes
+        listOf(100L, 250L, 250L, 40L).forEach { NetworkMeter.addTotal("meter-test", it) }
+        assertEquals(290L, NetworkMeter.bytes - before)
+    }
+
+    @Test
     fun oldDaysAreDropped() {
         val file = File.createTempFile("usage", ".txt").apply { deleteOnExit(); writeText("1 5 5\njunk line\n") }
         UsageHistory(file).observe(listOf(sample(0, speed = 1)), 500, 10_000)

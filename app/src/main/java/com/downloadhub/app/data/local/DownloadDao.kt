@@ -9,9 +9,16 @@ import androidx.room.Update
 import com.downloadhub.app.data.model.DownloadStatus
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Newest first, and rows stay put while they download: sorting by the last update made
+ * every progress report move its row to the top, so two downloads kept swapping places.
+ * Finished ones are ordered by when they finished.
+ */
+private const val LIST_ORDER = "CASE WHEN status = 'COMPLETED' THEN updatedAt ELSE createdAt END DESC"
+
 @Dao
 interface DownloadDao {
-    @Query("SELECT * FROM downloads ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM downloads ORDER BY " + LIST_ORDER)
     fun observeAll(): Flow<List<DownloadEntity>>
 
     @Query("SELECT * FROM downloads WHERE id = :id LIMIT 1")
@@ -20,7 +27,7 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status IN (:statuses) ORDER BY createdAt ASC")
     suspend fun getByStatuses(statuses: List<DownloadStatus>): List<DownloadEntity>
 
-    @Query("SELECT * FROM downloads WHERE source = 'TORRENT' ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM downloads WHERE source = 'TORRENT' ORDER BY " + LIST_ORDER)
     fun observeTorrents(): Flow<List<DownloadEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

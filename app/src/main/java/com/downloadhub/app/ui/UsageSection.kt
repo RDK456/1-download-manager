@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.downloadhub.app.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.downloadhub.app.DownloadHubApplication
@@ -29,14 +31,18 @@ fun UsageSection() {
     val month = remember { app.container.usageHistory.recent(today, 30) }
     val shown = month.take(14)
     val largest = shown.maxOf { it.bytes }.coerceAtLeast(1)
-    SettingsSection("Download history") {
+    SettingsSection(stringResource(R.string.history_title)) {
         Text(
-            "Today ${formatBytes(month.first().bytes)} · 7 days ${formatBytes(month.take(7).sumOf { it.bytes })}" +
-                " · 30 days ${formatBytes(month.sumOf { it.bytes })}",
+            stringResource(
+                R.string.history_totals,
+                formatBytes(month.first().bytes),
+                formatBytes(month.take(7).sumOf { it.bytes }),
+                formatBytes(month.sumOf { it.bytes })
+            ),
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            "Fastest in 30 days: ${formatBytes(month.maxOf { it.peakSpeed })}/s",
+            stringResource(R.string.history_fastest, formatBytes(month.maxOf { it.peakSpeed }) + "/s"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

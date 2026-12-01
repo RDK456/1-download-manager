@@ -38,7 +38,7 @@ enum class ThemePalette(
     CHASSIS("CHASSIS", "Chassis", 0xFFC2410C, 0xFFFF7A3D, 0xFFF6E5DC),
     /** The indigo AB Download Manager is known for. */
     AURORA("AURORA", "Aurora", 0xFF4F5BD5, 0xFF8A94FF, 0xFFECEEFD),
-    MINT("MINT", "Mint", 0xFF10B981, 0xFF34D399, 0xFFE7F8F1),
+    MINT("MINT", "Mint", 0xFF0D9D6D, 0xFF34D399, 0xFFE7F8F1),
     FOREST("FOREST", "Forest", 0xFF15803D, 0xFF4ADE80, 0xFFE8F5EC),
     /**
      * `0xFF0277B0`, not `0xFF0284C7`.
@@ -66,7 +66,7 @@ enum class ThemePalette(
      * accent is deliberately a paler green than Forest's rather than the same value:
      * sharing one meant that choosing between them, in a list, changed nothing at all.
      */
-    AMOLED("AMOLED", "AMOLED", 0xFF22C55E, 0xFF86EFAC, 0xFFE6FBF0);
+    AMOLED("AMOLED", "AMOLED", 0xFF1B9D4B, 0xFF86EFAC, 0xFFE6FBF0);
 
     /** Perceived brightness of this theme's light accent, which decides on-accent text. */
     fun accentLuminance(): Float {
@@ -173,7 +173,7 @@ fun resolveThemeColors(palette: ThemePalette, mode: ThemeMode): ThemeColors {
             band = 0xFFE9E9E3,
             onSurface = 0xFF1A1A18,
             muted = 0xFF4A4A46,
-            faint = 0xFF83837D,
+            faint = 0xFF80807A,
             outline = 0xFFBFBFB8,
             outlineVariant = 0xFFD6D6CF,
             menuPanel = 0xFFEFEFEA
@@ -198,7 +198,7 @@ private fun resolveShared(palette: ThemePalette, mode: ThemeMode): ThemeColors {
             accent = accent,
             onAccent = onAccent,
             accentContainer = palette.lightSurfaceHint,
-            onAccentContainer = shade(palette.accent, 0.75f),
+            onAccentContainer = shade(palette.accent, 0.65f),
             outline = 0xFFC4BEAE,
             outlineVariant = 0xFFDCD7C9,
             selection = 0x14000000,
@@ -248,7 +248,7 @@ private fun resolveShared(palette: ThemePalette, mode: ThemeMode): ThemeColors {
             faint = 0xFF6E7A7B,
             accent = accent,
             onAccent = onAccent,
-            accentContainer = shade(accent, 0.7f),
+            accentContainer = shade(accent, 0.5f),
             onAccentContainer = 0xFFEFFCF4,
             outline = 0xFF3A3A3A,
             outlineVariant = 0xFF1B1B1B,

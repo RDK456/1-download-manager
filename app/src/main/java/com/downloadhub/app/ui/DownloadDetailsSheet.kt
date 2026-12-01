@@ -1,5 +1,6 @@
 package com.downloadhub.app.ui
 
+import androidx.compose.foundation.selection.toggleable
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.FolderOpen
@@ -109,7 +110,7 @@ fun DownloadDetailsSheet(
                 val context = androidx.compose.ui.platform.LocalContext.current
                 androidx.compose.foundation.layout.Row(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().toggleable(value = item.torrentSequential, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { on -> com.downloadhub.app.download.DownloadService.requestSequential(context, item.id, on) })
                 ) {
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                         Text("Download in order", style = MaterialTheme.typography.bodyMedium)
@@ -121,7 +122,7 @@ fun DownloadDetailsSheet(
                     }
                     androidx.compose.material3.Switch(
                         checked = item.torrentSequential,
-                        onCheckedChange = { on -> com.downloadhub.app.download.DownloadService.requestSequential(context, item.id, on) }
+                        onCheckedChange = null
                     )
                 }
                 if (item.status != DownloadStatus.COMPLETED) {

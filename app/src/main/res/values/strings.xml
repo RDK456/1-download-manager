@@ -25,4 +25,32 @@
     <string name="title_tv">Free TV</string>
     <string name="title_archive">Internet Archive</string>
     <string name="title_about">About us</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <!-- Queues screen -->
+    <string name="queues_hint">A stopped queue starts nothing. A schedule starts and stops a queue by itself; Android checks it about every 15 minutes.</string>
+    <string name="queues_new">New queue</string>
+    <string name="queues_edit">Edit queue</string>
+    <string name="queue_running">Running</string>
+    <string name="queue_stopped">Stopped</string>
+    <string name="queue_at_once">%1$d at once</string>
+    <string name="queue_run">Run the %1$s queue</string>
+    <string name="queue_name">Name</string>
+    <string name="queue_limit_field">Downloads at once (blank = app setting)</string>
+    <string name="queue_retries_field">Retries (blank = app setting)</string>
+    <string name="queue_notify">Notify when the queue finishes</string>
+    <string name="queue_schedule">Start and stop on a schedule</string>
+    <string name="queue_start_time">Start HH:mm</string>
+    <string name="queue_stop_time">Stop (optional)</string>
+    <!-- Download history -->
+    <string name="history_title">Download history</string>
+    <string name="history_totals">Today %1$s · 7 days %2$s · 30 days %3$s</string>
+    <string name="history_fastest">Fastest in 30 days: %1$s</string>
+    <!-- Settings page -->
+    <string name="settings_download_settings_hint">Folder, simultaneous downloads, speed limit, retries</string>
+    <string name="settings_themes_hint">Two-tone colour scheme, light or dark</string>
+    <string name="settings_queues_hint">Named queues that start and stop on a schedule</string>
+    <string name="settings_advanced_hint">Categories, proxy, speed limits, BitTorrent, IP filter</string>
+    <string name="settings_rss_hint">Subscribe to feeds and download matching articles automatically</string>
 </resources>

@@ -496,6 +496,8 @@ class TorrentEngine(
         val status = handle.status()
         val infoHash = runCatching { handle.infoHash().toHex() }
             .getOrDefault(item.torrentInfoHash.orEmpty())
+        // Payload from the network only: re-checking what is on disk does not count.
+        NetworkMeter.addTotal(infoHash, status.totalPayloadDownload())
         val total = status.total()
         val done = status.totalDone()
         val metadataName = runCatching { handle.torrentFile()?.name() }.getOrNull()

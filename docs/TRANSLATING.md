@@ -5,6 +5,7 @@ The Android app can be translated. So far only part of it is ready for that.
 ## What can be translated today
 
 - Navigation tabs and screen titles.
+- The Queues screen and the download history.
 - The notification channel names and their Pause all / Resume all buttons.
 
 Everything else is still written in English inside the code. The Windows app and the

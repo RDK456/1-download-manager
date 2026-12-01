@@ -1,5 +1,8 @@
 package com.downloadhub.app.ui
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.composables.icons.lucide.Lucide
 
 import com.composables.icons.lucide.List
@@ -33,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.downloadhub.app.R
 import com.downloadhub.app.data.AppQueue
 import com.downloadhub.app.data.DownloadSettings
 import com.downloadhub.core.QueueRules
@@ -54,8 +59,7 @@ fun QueuesScreen(
         verticalArrangement = Arrangement.spacedBy(if (com.downloadhub.app.ui.theme.UiGeneration.expressive) 2.dp else 10.dp)
     ) {
         item {
-            val hint = "A stopped queue starts nothing. A schedule starts and stops a queue by itself; " +
-                "Android checks it about every 15 minutes."
+            val hint = stringResource(R.string.queues_hint)
             if (com.downloadhub.app.ui.theme.UiGeneration.expressive) com.downloadhub.app.ui.expressive.component.HintCard(hint, Modifier.padding(bottom = 8.dp)) else Text(
                 hint,
                 style = MaterialTheme.typography.bodySmall,
@@ -63,6 +67,7 @@ fun QueuesScreen(
             )
         }
         itemsIndexed(queues, key = { _, it -> it.id }) { index, queue ->
+            val runLabel = stringResource(R.string.queue_run, queue.name)
             if (com.downloadhub.app.ui.theme.UiGeneration.expressive) {
                 com.downloadhub.app.ui.expressive.component.BadgeRow(
                     title = queue.name,
@@ -73,7 +78,7 @@ fun QueuesScreen(
                     else com.downloadhub.app.ui.expressive.model.StateShapeKind.SQUIRCLE,
                     supporting = summary(queue),
                     onClick = { editing = queue to false },
-                    trailing = { Switch(checked = queue.started, onCheckedChange = { onToggle(queue.id, it) }) }
+                    trailing = { Switch(checked = queue.started, onCheckedChange = { onToggle(queue.id, it) }, modifier = Modifier.semantics { contentDescription = runLabel }) }
                 )
                 return@itemsIndexed
             }
@@ -87,7 +92,7 @@ fun QueuesScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = queue.started, onCheckedChange = { onToggle(queue.id, it) })
+                    Switch(checked = queue.started, onCheckedChange = { onToggle(queue.id, it) }, modifier = Modifier.semantics { contentDescription = runLabel })
                 }
             }
         }
@@ -95,7 +100,7 @@ fun QueuesScreen(
             OutlinedButton(
                 onClick = { editing = AppQueue("q" + System.currentTimeMillis().toString(36), "") to true },
                 modifier = Modifier.fillMaxWidth().padding(top = if (com.downloadhub.app.ui.theme.UiGeneration.expressive) 8.dp else 0.dp)
-            ) { Text("New queue") }
+            ) { Text(stringResource(R.string.queues_new)) }
         }
     }
 
@@ -110,9 +115,10 @@ fun QueuesScreen(
     }
 }
 
+@Composable
 private fun summary(queue: AppQueue): String {
-    val state = if (queue.started) "Running" else "Stopped"
-    val limit = if (queue.maxConcurrent > 0) " · ${queue.maxConcurrent} at once" else ""
+    val state = stringResource(if (queue.started) R.string.queue_running else R.string.queue_stopped)
+    val limit = if (queue.maxConcurrent > 0) " · " + stringResource(R.string.queue_at_once, queue.maxConcurrent) else ""
     if (!queue.scheduleEnabled) return state + limit
     val stop = if (queue.schedule.hasStop) "-" + QueueRules.formatTime(queue.stopMinute) else ""
     return "$state$limit · ${QueueRules.formatTime(queue.startMinute)}$stop"
@@ -140,45 +146,48 @@ private fun QueueEditor(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isNew) "New queue" else "Edit queue") },
+        title = { Text(stringResource(if (isNew) R.string.queues_new else R.string.queues_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.queue_name)) }, singleLine = true)
                 OutlinedTextField(
                     limit,
                     { limit = it.filter(Char::isDigit).take(2) },
-                    label = { Text("Downloads at once (blank = app setting)") },
+                    label = { Text(stringResource(R.string.queue_limit_field)) },
                     singleLine = true
                 )
                 OutlinedTextField(
                     retries,
                     { retries = it.filter(Char::isDigit).take(2) },
-                    label = { Text("Retries (blank = app setting)") },
+                    label = { Text(stringResource(R.string.queue_retries_field)) },
                     singleLine = true
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Notify when the queue finishes", Modifier.weight(1f))
-                    Switch(checked = notifyWhenDone, onCheckedChange = { notifyWhenDone = it })
+                Row(Modifier.toggleable(value = notifyWhenDone, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { notifyWhenDone = it }), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.queue_notify), Modifier.weight(1f))
+                    Switch(checked = notifyWhenDone, onCheckedChange = null)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Start and stop on a schedule", Modifier.weight(1f))
-                    Switch(checked = scheduled, onCheckedChange = { scheduled = it })
+                Row(Modifier.toggleable(value = scheduled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { scheduled = it }), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.queue_schedule), Modifier.weight(1f))
+                    Switch(checked = scheduled, onCheckedChange = null)
                 }
                 if (scheduled) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
-                            start, { start = it.take(5) }, label = { Text("Start HH:mm") },
+                            start, { start = it.take(5) }, label = { Text(stringResource(R.string.queue_start_time)) },
                             singleLine = true, isError = startMinute == null, modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
-                            stop, { stop = it.take(5) }, label = { Text("Stop (optional)") },
+                            stop, { stop = it.take(5) }, label = { Text(stringResource(R.string.queue_stop_time)) },
                             singleLine = true, isError = stopMinute == null, modifier = Modifier.weight(1f)
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         DAYS.forEachIndexed { index, label ->
                             val day = index + 1
+                            // "T" and "S" are each two days: say the whole name aloud.
+                            val dayName = java.time.DayOfWeek.of(day).getDisplayName(java.time.format.TextStyle.FULL, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
                             FilterChip(
+                                modifier = Modifier.semantics { contentDescription = dayName },
                                 selected = day in days,
                                 onClick = { days = if (day in days) days - day else days + day },
                                 label = { Text(label) }
@@ -202,12 +211,12 @@ private fun QueueEditor(
                         notifyWhenDone = notifyWhenDone
                     )
                 )
-            }) { Text("Save") }
+            }) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {
             Row {
-                if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                if (onDelete != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             }
         }
     )

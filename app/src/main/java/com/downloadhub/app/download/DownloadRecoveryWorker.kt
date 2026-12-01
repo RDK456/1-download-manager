@@ -15,9 +15,12 @@ class DownloadRecoveryWorker(
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
         val app = applicationContext as? DownloadHubApplication ?: return Result.failure()
-        runCatching { app.container.youtubeDownloader.updateYtDlpIfNeeded() }
-        app.container.database.downloadDao().recoverInterrupted(System.currentTimeMillis())
+        // "Running" rows are left over only when no service is alive to be running them:
+        // resetting live ones showed a moving download as Queued. A new service also does
+        // this itself. First, because the yt-dlp update below can take minutes.
+        if (!DownloadService.isAlive) app.container.database.downloadDao().recoverInterrupted(System.currentTimeMillis())
         DownloadService.start(applicationContext)
+        runCatching { app.container.youtubeDownloader.updateYtDlpIfNeeded() }
         return Result.success()
     }
 

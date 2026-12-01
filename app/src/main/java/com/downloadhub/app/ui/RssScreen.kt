@@ -1,5 +1,6 @@
 package com.downloadhub.app.ui
 
+import androidx.compose.foundation.selection.toggleable
 import com.composables.icons.lucide.Lucide
 
 import com.composables.icons.lucide.Rss
@@ -156,13 +157,13 @@ private fun RssRulesEditor(rules: List<RssRule>, onSave: (List<RssRule>) -> Unit
                             OutlinedTextField(rule.name, { set(index, rule.copy(name = it)) }, label = { Text("Name") }, singleLine = true)
                             OutlinedTextField(rule.mustContain, { set(index, rule.copy(mustContain = it)) }, label = { Text("Must contain") }, singleLine = true)
                             OutlinedTextField(rule.mustNotContain, { set(index, rule.copy(mustNotContain = it)) }, label = { Text("Must not contain") }, singleLine = true)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.toggleable(value = rule.useRegex, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { set(index, rule.copy(useRegex = it)) }), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Regex", Modifier.weight(1f))
-                                Switch(rule.useRegex, { set(index, rule.copy(useRegex = it)) })
+                                Switch(rule.useRegex, null)
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.toggleable(value = rule.enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { set(index, rule.copy(enabled = it)) }), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Enabled", Modifier.weight(1f))
-                                Switch(rule.enabled, { set(index, rule.copy(enabled = it)) })
+                                Switch(rule.enabled, null)
                             }
                             TextButton(onClick = { edits = edits.toMutableList().also { it.removeAt(index) } }) {
                                 Text("Remove", color = MaterialTheme.colorScheme.error)

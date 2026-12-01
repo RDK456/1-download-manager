@@ -1,5 +1,6 @@
 package com.downloadhub.app.ui
 
+import androidx.compose.foundation.selection.toggleable
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Info
 import androidx.compose.foundation.Image
@@ -187,7 +188,7 @@ fun AboutScreen(
             }
             Spacer(Modifier.height(6.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().toggleable(value = autoCheckUpdates, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onAutoCheckChange),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -200,7 +201,7 @@ fun AboutScreen(
                 }
                 Switch(
                     checked = autoCheckUpdates,
-                    onCheckedChange = onAutoCheckChange,
+                    onCheckedChange = null,
                     colors = settingSwitchColors()
                 )
             }

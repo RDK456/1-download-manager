@@ -1,5 +1,6 @@
 package com.downloadhub.app.ui
 
+import androidx.compose.foundation.selection.toggleable
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Check
 import androidx.compose.foundation.BorderStroke
@@ -90,7 +91,7 @@ fun ThemePickerScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.toggleable(value = com.downloadhub.app.ui.theme.UiEffects.enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { com.downloadhub.app.ui.theme.UiEffects.set(context, it) }), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Depth effects", style = MaterialTheme.typography.bodyMedium)
                     Text(
@@ -101,7 +102,7 @@ fun ThemePickerScreen(
                 }
                 androidx.compose.material3.Switch(
                     checked = com.downloadhub.app.ui.theme.UiEffects.enabled,
-                    onCheckedChange = { com.downloadhub.app.ui.theme.UiEffects.set(context, it) }
+                    onCheckedChange = null
                 )
             }
         }

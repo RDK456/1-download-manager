@@ -63,7 +63,7 @@ class DownloadService : Service() {
     private val serviceJob = SupervisorJob()
     private val scope = CoroutineScope(serviceJob + Dispatchers.IO)
     private val queue = Channel<String>(Channel.UNLIMITED)
-    private val queuedIds = ConcurrentHashMap.newKeySet<String>()
+    private val queuedIds = WaitingIds()
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val refreshed = ConcurrentHashMap.newKeySet<String>()
     private val workers = mutableListOf<Job>()
@@ -76,10 +76,17 @@ class DownloadService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var queueReady = false
 
+    /**
+     * Done once left-over "Running" rows are reset. Workers wait for it: the settings
+     * observer can start them first, and the reset then showed their live download as Queued.
+     */
+    private val recovered = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     private val dao: DownloadDao get() = app.container.database.downloadDao()
 
     override fun onCreate() {
         super.onCreate()
+        isAlive = true
         app = application as DownloadHubApplication
         val settings = app.container.settings
         httpDownloader = HttpDownloader(dao, app.container.storage, settings, app.container.speedLimiter)
@@ -100,6 +107,7 @@ class DownloadService : Service() {
             val maxConcurrent = settings.currentDownloadSettings().maxConcurrent
             startWorkers(maxConcurrent)
             dao.recoverInterrupted(System.currentTimeMillis())
+            recovered.complete(Unit)
             enqueueAll(dao.getByStatuses(ACTIVE_STATUSES))
             queueReady = true
             stopIfIdle()
@@ -139,6 +147,7 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
+        isAlive = false
         holdWakeLock(false)
         scope.cancel()
         if (::torrentEngine.isInitialized) runCatching { torrentEngine.shutdown() }
@@ -198,7 +207,7 @@ class DownloadService : Service() {
                 activeJobs[id] = job
                 job.join()
                 activeJobs.remove(id)
-                queuedIds.remove(id)
+                if (queuedIds.release(id)) enqueue(id)
                 stopIfIdle()
             }
         }
@@ -211,11 +220,13 @@ class DownloadService : Service() {
                 app.container.usageHistory.observe(
                     items.map {
                         com.downloadhub.core.UsageHistory.Sample(
-                            it.id, it.bytesDownloaded, it.speedBytesPerSecond, it.status == DownloadStatus.RUNNING
+                            it.id, it.bytesDownloaded, it.speedBytesPerSecond, it.status == DownloadStatus.RUNNING,
+                            metered = it.source != DownloadSource.YOUTUBE
                         )
                     },
                     java.time.LocalDate.now().toEpochDay(),
-                    System.currentTimeMillis()
+                    System.currentTimeMillis(),
+                    com.downloadhub.core.NetworkMeter.bytes
                 )
                 if (!queueReady) return@collectLatest
                 val active = items.filter { it.status.isActive }
@@ -241,6 +252,7 @@ class DownloadService : Service() {
     }
 
     private suspend fun process(id: String) {
+        recovered.await()
         val item = dao.getById(id) ?: return
         if (item.status != DownloadStatus.QUEUED) return
 
@@ -596,7 +608,7 @@ class DownloadService : Service() {
         val item = dao.getById(id) ?: return
         if (item.status != DownloadStatus.PAUSED && item.status != DownloadStatus.FAILED) return
         activeJobs[id]?.join()
-        queuedIds.remove(id)
+        queuedIds.drop(id)
         dao.updateRetryCount(id, 0)
         dao.setStatus(id, DownloadStatus.QUEUED, null, System.currentTimeMillis())
         enqueue(id)
@@ -606,7 +618,7 @@ class DownloadService : Service() {
         val item = dao.getById(id) ?: return
         if (item.status != DownloadStatus.FAILED && item.status != DownloadStatus.PAUSED) return
         activeJobs[id]?.join()
-        queuedIds.remove(id)
+        queuedIds.drop(id)
         dao.updateRetryCount(id, 0)
         dao.setStatus(id, DownloadStatus.QUEUED, null, System.currentTimeMillis())
         enqueue(id)
@@ -656,7 +668,7 @@ class DownloadService : Service() {
     }
 
     private fun enqueue(id: String) {
-        if (queuedIds.add(id)) queue.trySend(id)
+        if (queuedIds.offer(id)) queue.trySend(id)
     }
 
     /**
@@ -680,12 +692,12 @@ class DownloadService : Service() {
     }
 
     private fun stopIfIdle() {
-        if (!queueReady || activeJobs.isNotEmpty() || queuedIds.isNotEmpty()) return
+        if (!queueReady || activeJobs.isNotEmpty() || !queuedIds.isEmpty()) return
         scope.launch {
             // Give a just-finished transition a moment to settle.
             repeat(4) {
                 delay(250)
-                if (activeJobs.isNotEmpty() || queuedIds.isNotEmpty()) return@launch
+                if (activeJobs.isNotEmpty() || !queuedIds.isEmpty()) return@launch
                 if (pendingWork().isNotEmpty()) return@launch
             }
             if (activeJobs.isEmpty() && queuedIds.isEmpty() && pendingWork().isEmpty()) {
@@ -856,6 +868,11 @@ class DownloadService : Service() {
             DownloadStatus.RESOLVING,
             DownloadStatus.RUNNING
         )
+
+        /** True while this process has a service, and so possibly live transfers. */
+        @Volatile
+        var isAlive = false
+            private set
 
         fun start(context: Context, ids: List<String> = emptyList()) {
             val intent = Intent(context, DownloadService::class.java).apply {

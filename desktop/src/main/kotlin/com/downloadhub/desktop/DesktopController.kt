@@ -1373,11 +1373,13 @@ class DesktopController(
             items.map {
                 com.downloadhub.core.UsageHistory.Sample(
                     it.id, it.bytesDownloaded, it.speedBytesPerSecond,
-                    it.status == com.downloadhub.core.DownloadStatus.RUNNING
+                    it.status == com.downloadhub.core.DownloadStatus.RUNNING,
+                    metered = it.source != com.downloadhub.core.DownloadSource.YOUTUBE
                 )
             },
             java.time.LocalDate.now().toEpochDay(),
-            System.currentTimeMillis()
+            System.currentTimeMillis(),
+            com.downloadhub.core.NetworkMeter.bytes
         )
         _ui.value = DesktopUiState(
             items = items,

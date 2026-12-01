@@ -1,5 +1,6 @@
 package com.downloadhub.app.ui.expressive.screen.details
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -225,7 +226,7 @@ fun DetailsBody(
         }
 
         if (item.source == DownloadSource.TORRENT) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().toggleable(value = item.torrentSequential, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { on -> DownloadService.requestSequential(context, item.id, on) }), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Download in order", style = MaterialTheme.typography.titleSmallEmphasized)
                     Text(
@@ -235,7 +236,7 @@ fun DetailsBody(
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Switch(checked = item.torrentSequential, onCheckedChange = { on -> DownloadService.requestSequential(context, item.id, on) })
+                Switch(checked = item.torrentSequential, onCheckedChange = null)
             }
             if (!finished) {
                 OutlinedButton(

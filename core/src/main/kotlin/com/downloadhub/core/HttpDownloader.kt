@@ -137,6 +137,7 @@ class HttpDownloader(
                             if (count < 0) break
                             // Two gates in series: the app-wide cap, then this file's
                             // own if it has one.
+                            NetworkMeter.add(count.toLong())
                             speedLimiter.acquire(count)
                             itemSpeedLimiter?.acquire(count)
                             output.write(buffer, 0, count)
@@ -222,6 +223,7 @@ class HttpDownloader(
                     currentCoroutineContext().ensureActive()
                     val count = stream.read(buffer)
                     if (count < 0) break
+                    NetworkMeter.add(count.toLong())
                     speedLimiter.acquire(count)
                     itemSpeedLimiter?.acquire(count)
                     output.write(buffer, 0, count)
@@ -381,6 +383,7 @@ class HttpDownloader(
                         val wanted = (segment.length - segment.done).coerceAtMost(buffer.size.toLong()).toInt()
                         val count = input.read(buffer, 0, wanted)
                         if (count < 0) break
+                        NetworkMeter.add(count.toLong())
                         speedLimiter.acquire(count)
                         itemSpeedLimiter?.acquire(count)
                         val bytes = ByteBuffer.wrap(buffer, 0, count)

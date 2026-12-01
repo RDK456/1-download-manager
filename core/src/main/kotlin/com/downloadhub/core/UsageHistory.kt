@@ -5,17 +5,19 @@ import java.io.File
 /**
  * How much was downloaded each day, and the fastest speed seen that day.
  *
- * Fed with the queue as it changes: a download's new bytes count when it was already running
- * the last time it was seen, so bytes already on disk at a start or a resume are not counted.
- * shortcut: a file that starts and ends between two sightings is missed, and a torrent
- * re-check counts what it verifies; count inside the transfer loops if exact figures matter.
+ * Fed with the queue as it changes, plus the running total from [NetworkMeter]. Downloads
+ * marked [Sample.metered] are counted by that total alone, so those figures are exact.
+ * The rest (YouTube, fetched by yt-dlp) count their new bytes between two sightings while
+ * running, so bytes already on disk at a start or a resume are not counted.
+ * shortcut: a yt-dlp file that starts and ends between two sightings is missed.
  */
 class UsageHistory(private val file: File) {
-    data class Sample(val id: String, val bytes: Long, val speed: Long, val running: Boolean)
+    data class Sample(val id: String, val bytes: Long, val speed: Long, val running: Boolean, val metered: Boolean = false)
     data class Day(val epochDay: Long, val bytes: Long = 0L, val peakSpeed: Long = 0L)
 
     private val seen = HashMap<String, Sample>()
     private val days = HashMap<Long, Day>()
+    private var meterSeen = 0L
     private var dirty = false
     private var savedAt = 0L
 
@@ -29,12 +31,13 @@ class UsageHistory(private val file: File) {
     }
 
     @Synchronized
-    fun observe(samples: List<Sample>, today: Long, nowMillis: Long) {
-        var added = 0L
+    fun observe(samples: List<Sample>, today: Long, nowMillis: Long, meterTotal: Long = 0L) {
+        var added = (meterTotal - meterSeen).coerceAtLeast(0L)
+        meterSeen = maxOf(meterTotal, meterSeen)
         var speed = 0L
         for (sample in samples) {
             val before = seen.put(sample.id, sample)
-            if (before != null && before.running) added += (sample.bytes - before.bytes).coerceAtLeast(0L)
+            if (!sample.metered && before != null && before.running) added += (sample.bytes - before.bytes).coerceAtLeast(0L)
             if (sample.running) speed += sample.speed
         }
         val day = days[today] ?: Day(today)

@@ -246,6 +246,8 @@ try {
         # keeps the order visible where it matters.
         & $gradlew ':desktop:prepareDistributable' ':desktop:packageZip'
         if ($LASTEXITCODE -ne 0) { throw 'The portable zip failed to build.' }
+        # Two releases shipped using a third of a processor while idle. Throws if so.
+        if (-not $SkipTests) { & (Join-Path $PSScriptRoot 'check-idle-cpu.ps1') }
     }
 
     # The delta update: this release's file list, and a zip of the files changed since

@@ -40,8 +40,8 @@ Upload the two extension files from a release.
 - Firefox: [addons.mozilla.org developer hub](https://addons.mozilla.org/developers/) (free).
   A Mozilla-signed file is also what lets Firefox keep the extension installed.
 
-Both ask why each permission is needed and for a privacy statement: the extension talks
-only to the app on this computer.
+Both ask why each permission is needed and for a privacy statement. Both are written out in
+[STORE_LISTING.md](STORE_LISTING.md), with the listing text.
 
 ## Code signing for Windows
 
