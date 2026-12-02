@@ -51,6 +51,11 @@ data class DownloadSettings(
     }
 }
 
+/** Settings that belong to this install, not to the user: a backup neither saves nor restores them. */
+private val BACKUP_SKIP = setOf(
+    "destination_tree_uri", "skipped_app_version", "pending_install_version", "queue_paused_ids"
+)
+
 class SettingsRepository(private val context: Context) {
     private val themeKey = stringPreferencesKey("theme_mode")
     private val themeSchemeKey = stringPreferencesKey("theme_scheme")
@@ -205,6 +210,45 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun currentDestinationTreeUri(): String? = destinationTreeUri.first()
+
+    /** Settings as backup text. Device-specific and secret keys are left out. */
+    suspend fun exportBackup(): String {
+        val entries = context.downloadHubDataStore.data.first().asMap().mapNotNull { (key, value) ->
+            if (key.name in BACKUP_SKIP || key.name.startsWith("last_")) return@mapNotNull null
+            when (value) {
+                is String -> com.downloadhub.core.SettingsBackup.Entry('s', key.name, value)
+                is Int -> com.downloadhub.core.SettingsBackup.Entry('i', key.name, value.toString())
+                is Long -> com.downloadhub.core.SettingsBackup.Entry('l', key.name, value.toString())
+                is Boolean -> com.downloadhub.core.SettingsBackup.Entry('b', key.name, value.toString())
+                is Float -> com.downloadhub.core.SettingsBackup.Entry('f', key.name, value.toString())
+                is Set<*> -> com.downloadhub.core.SettingsBackup.Entry('m', key.name, value.joinToString("\n"))
+                else -> null
+            }
+        }
+        return com.downloadhub.core.SettingsBackup.encode(entries)
+    }
+
+    /** Applies backup text; false when it is not a backup. Skipped keys are never overwritten. */
+    suspend fun importBackup(text: String): Boolean {
+        val entries = com.downloadhub.core.SettingsBackup.decode(text) ?: return false
+        context.downloadHubDataStore.edit { prefs ->
+            for (e in entries) {
+                if (e.key in BACKUP_SKIP || e.key.startsWith("last_")) continue
+                runCatching {
+                    when (e.type) {
+                        's' -> prefs[stringPreferencesKey(e.key)] = e.value
+                        'i' -> prefs[intPreferencesKey(e.key)] = e.value.toInt()
+                        'l' -> prefs[longPreferencesKey(e.key)] = e.value.toLong()
+                        'b' -> prefs[booleanPreferencesKey(e.key)] = e.value.toBooleanStrict()
+                        'f' -> prefs[androidx.datastore.preferences.core.floatPreferencesKey(e.key)] = e.value.toFloat()
+                        'm' -> prefs[androidx.datastore.preferences.core.stringSetPreferencesKey(e.key)] =
+                            e.value.split('\n').filter { it.isNotEmpty() }.toSet()
+                    }
+                }
+            }
+        }
+        return true
+    }
 
     suspend fun currentSkippedVersion(): String? = skippedVersion.first()
 

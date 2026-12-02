@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.TextButton
+import com.downloadhub.core.RiskySources
 import androidx.compose.foundation.lazy.itemsIndexed
 
 /**
@@ -107,7 +108,14 @@ class SearchScreenState {
     var sources by mutableStateOf(emptySet<String>())
 
     /** The rows actually listed: [results] narrowed to [sources]. */
-    val visible: List<SearchResult> get() = SearchFilter.apply(results, sources)
+    val visible: List<SearchResult>
+        get() {
+            val (lo, hi) = SIZE_BANDS[sizeBand].second
+            return SearchFilter.sizeRange(SearchFilter.apply(results, sources), lo, hi)
+        }
+
+    /** Index into [SIZE_BANDS]; 0 is any size. */
+    var sizeBand by mutableStateOf(0)
 
     /** Whether there is anything to clear. */
     val hasAnything: Boolean
@@ -128,6 +136,7 @@ class SearchScreenState {
         busy = false
         message = null
         sources = emptySet()
+        sizeBand = 0
     }
 
     /** Toggles one source, dropping to "all" when the last one is switched off. */
@@ -140,7 +149,8 @@ class SearchScreenState {
 fun SearchScreen(
     state: SearchScreenState,
     onPick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    extraSources: List<com.downloadhub.core.SearchSource> = emptyList()
 ) {
     val query = state.query
     val group = state.group
@@ -149,7 +159,7 @@ fun SearchScreen(
     val busy = state.busy
     val message = state.message
     val scope = rememberCoroutineScope()
-    val sources = remember { defaultSearchSources() }
+    val sources = remember(extraSources) { defaultSearchSources() + extraSources }
 
     fun run() {
         val trimmed = state.query.trim()
@@ -168,6 +178,7 @@ fun SearchScreen(
         // at one site and now searches for something else wants results, not the empty
         // list that site happens to have for a word it does not index.
         state.sources = emptySet()
+        state.sizeBand = 0
         state.job = scope.launch {
             val answer = searchSources(
                 sources = sources,
@@ -181,8 +192,27 @@ fun SearchScreen(
         }
     }
 
+    var askRisky by remember { mutableStateOf<SearchResult?>(null) }
+    askRisky?.let { pending ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askRisky = null },
+            title = { Text("Risky source") },
+            text = {
+                Text(
+                    "${SOURCE_LABELS[pending.source] ?: pending.source} is known for fake and " +
+                        "malware uploads, and no other source lists this one. Add it anyway?"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { askRisky = null; onPick(pending.magnet) }) { Text("Add anyway") }
+            },
+            dismissButton = { TextButton(onClick = { askRisky = null }) { Text("Cancel") } }
+        )
+    }
+
+    val extraLabels = remember(extraSources) { extraSources.associate { it.id to it.label } }
     val visible = state.visible
-    val facets = remember(results) { SearchFilter.sources(results, SOURCE_LABELS) }
+    val facets = remember(results) { SearchFilter.sources(results, SOURCE_LABELS + extraLabels) }
     // The search box, the filters and the notes. With results on screen they are the first
     // row of the list, so a short phone or one held sideways is not left with a sliver of
     // results under a fixed header. Before there are results there is nothing to scroll.
@@ -227,6 +257,9 @@ fun SearchScreen(
             // that have not been asked yet is a row of tabs on an empty page - and each chip
             // carries its own count, so switching one off is a decision about how many rows
             // are being hidden, made before it is made.
+            if (results.isNotEmpty()) {
+                SizeFilterRow(state.sizeBand, results.size - visible.size) { state.sizeBand = it }
+            }
             if (facets.size > 1) {
                 SourceFilterRow(
                     facets = facets,
@@ -241,8 +274,12 @@ fun SearchScreen(
         LazyColumn(modifier.fillMaxSize()) {
             item { header() }
             itemsIndexed(visible, key = { _, it -> it.source + it.infoHash }) { index, result ->
-                SearchResultCard(result, SOURCE_LABELS[result.source], index, visible.size) {
-                    onPick(result.magnet)
+                val risky = RiskySources.isRisky(result)
+                val label = (SOURCE_LABELS[result.source] ?: extraLabels[result.source] ?: result.source) +
+                    if (risky) " · Risky source" else ""
+                SearchResultCard(result, label, index, visible.size) {
+                    // A source known for fakes and malware asks first; the rest go straight on.
+                    if (risky) askRisky = result else onPick(result.magnet)
                 }
             }
         }
@@ -254,7 +291,7 @@ fun SearchScreen(
                     results.isEmpty() && busy -> Centre("Asking every source...", busy = true)
                     results.isEmpty() && message == null && outcome == null -> TorrentPicks(onPick)
                     results.isEmpty() -> Centre("Nothing found for \"${query.trim()}\".")
-                    else -> Centre("Nothing from the chosen sources. All ${results.size} results are hidden.")
+                    else -> Centre("Nothing matches the chosen sources and size. All ${results.size} results are hidden.")
                 }
             }
         }
@@ -270,6 +307,43 @@ fun SearchScreen(
  */
 private val SOURCE_LABELS: Map<String, String> = defaultSearchSources()
     .associate { it.id to it.label }
+
+private const val GB = 1_000_000_000L
+
+/** Size filters: label and (min, max) bytes, 0 meaning no bound. */
+private val SIZE_BANDS = listOf(
+    "Any size" to (0L to 0L),
+    "Under 1 GB" to (0L to GB),
+    "1–5 GB" to (GB to 5 * GB),
+    "Over 5 GB" to (5 * GB to 0L)
+)
+
+@Composable
+private fun SizeFilterRow(selected: Int, hidden: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        SIZE_BANDS.forEachIndexed { index, (label, _) ->
+            FilterChip(
+                selected = index == selected,
+                onClick = { onSelect(index) },
+                label = { Text(label, fontSize = 11.sp) }
+            )
+        }
+        if (selected > 0 && hidden > 0) {
+            Text(
+                "$hidden hidden",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterVertically)
+            )
+        }
+    }
+}
 
 /** The source chips, horizontally scrollable so a long list of sites is still one row. */
 @Composable

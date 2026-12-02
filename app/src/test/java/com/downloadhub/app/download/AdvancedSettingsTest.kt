@@ -21,7 +21,8 @@ class AdvancedSettingsTest {
             dht = false,
             encryption = TorrentEncryption.REQUIRED,
             ipFilterEnabled = true,
-            ipFilterPath = "/data/filter.dat"
+            ipFilterPath = "/data/filter.dat",
+            indexers = "A | http://x/api | k\nB | https://y/api"
         )
         assertEquals(settings, AdvancedSettings.decode(settings.encode()))
         assertEquals(AdvancedSettings(), AdvancedSettings.decode(null))

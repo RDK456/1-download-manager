@@ -132,6 +132,7 @@ fun SettingsDialog(
     var maxConnections by remember { mutableStateOf(if (settings.torrentMaxConnections > 0) settings.torrentMaxConnections.toString() else "") }
     var anonymous by remember { mutableStateOf(settings.torrentAnonymousMode) }
     var ipFilterOn by remember { mutableStateOf(settings.ipFilterEnabled) }
+    var searchIndexers by remember { mutableStateOf(settings.searchIndexers) }
     var ipFilterPath by remember { mutableStateOf(settings.ipFilterPath) }
     var watchOn by remember { mutableStateOf(settings.watchFolderEnabled) }
     var watchFolder by remember { mutableStateOf(settings.watchFolder) }
@@ -325,6 +326,52 @@ fun SettingsDialog(
                                     }
                                 )
                             }
+                            SectionHeading("Search indexers")
+                            Text(
+                                "Jackett or Prowlarr, one per line: Name | Torznab URL | API key (key optional).",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(bottom = 6.dp)
+                            )
+                            OutlinedTextField(
+                                value = searchIndexers,
+                                onValueChange = { searchIndexers = it },
+                                minLines = 2,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                            )
+                            SectionHeading("Backup")
+                            Text(
+                                "Saves your saved settings, queues, feeds and indexers to a file. The browser pairing code and cache folder stay with this computer.",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(bottom = 6.dp)
+                            )
+                            var backupNote by remember { mutableStateOf("") }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = {
+                                    val chooser = javax.swing.JFileChooser(File(System.getProperty("user.home") ?: ".", "1dm-settings.json"))
+                                    chooser.selectedFile = File(chooser.currentDirectory, "1dm-settings.json")
+                                    backupNote = if (chooser.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+                                        runCatching {
+                                            chooser.selectedFile.writeText(
+                                                DesktopJson.format.encodeToString(DesktopSettings.serializer(), settings.copy(captureToken = "", cacheDir = ""))
+                                            )
+                                        }.fold({ "Backup saved" }, { "Could not save the backup" })
+                                    } else backupNote
+                                }) { Text("Back up") }
+                                OutlinedButton(onClick = {
+                                    val chooser = javax.swing.JFileChooser()
+                                    if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
+                                        val restored = runCatching {
+                                            DesktopJson.format.decodeFromString(DesktopSettings.serializer(), chooser.selectedFile.readText())
+                                        }.getOrNull()
+                                        backupNote = if (restored == null) "That is not a settings backup" else {
+                                            onSave(restored.copy(captureToken = settings.captureToken, cacheDir = settings.cacheDir))
+                                            "Settings restored"
+                                        }
+                                    }
+                                }) { Text("Restore") }
+                                if (backupNote.isNotEmpty()) Text(backupNote, style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterVertically))
+                            }
+                            Spacer(Modifier.height(8.dp))
                             SectionHeading("Watched folder")
                             TickRow("Add .torrent files saved to a folder automatically", watchOn, detail = "Each one is started with the default download folder, then renamed to .torrent.added.") { watchOn = it }
                             if (watchOn) {
@@ -542,6 +589,7 @@ fun SettingsDialog(
                         torrentAnonymousMode = anonymous,
                         ipFilterEnabled = ipFilterOn,
                         ipFilterPath = ipFilterPath.trim(),
+                        searchIndexers = searchIndexers.trim(),
                         watchFolderEnabled = watchOn,
                         watchFolder = watchFolder.trim(),
                         // A row with no extensions can match nothing, so it is not kept.

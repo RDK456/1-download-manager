@@ -210,6 +210,7 @@ fun DownloadDetailsSheet(
             }
             item.mimeType?.let { DetailRow("Format", it) }
             item.outputPath?.let { DetailRow("Location", it, maxLines = 2) }
+            if (item.status == DownloadStatus.COMPLETED) item.outputPath?.let { SubtitleFinder(item.fileName, it) }
             if (item.status == DownloadStatus.COMPLETED) item.outputPath?.let { ChecksumCheck(it) }
             if (item.status == DownloadStatus.FAILED) {
                 val error = com.downloadhub.app.ui.expressive.model.friendlyError(item.errorMessage)

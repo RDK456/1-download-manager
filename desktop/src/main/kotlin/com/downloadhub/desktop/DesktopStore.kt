@@ -305,6 +305,8 @@ data class DesktopSettings(
     /** qBittorrent's IP filter: an eMule .dat or PeerGuardian .p2p blocklist. */
     val ipFilterEnabled: Boolean = false,
     val ipFilterPath: String = "",
+    /** Jackett / Prowlarr Torznab endpoints for Search, one `Name | URL | key` per line. */
+    val searchIndexers: String = "",
     /** qBittorrent's watched folder: .torrent files dropped here are added by themselves. */
     val watchFolderEnabled: Boolean = false,
     val watchFolder: String = "",

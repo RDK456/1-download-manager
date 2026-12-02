@@ -34,7 +34,9 @@ data class AdvancedSettings(
     val anonymous: Boolean = false,
     val ipFilterEnabled: Boolean = false,
     /** A copy of the chosen blocklist in the app's own files. */
-    val ipFilterPath: String = ""
+    val ipFilterPath: String = "",
+    /** Jackett / Prowlarr Torznab endpoints, one `Name | URL | key` per line. */
+    val indexers: String = ""
 ) {
     fun altActive(now: LocalDateTime = LocalDateTime.now()): Boolean =
         altEnabled || QueueRules.isWithin(QueueSchedule(altScheduleEnabled, altDays, altStart, altStop), now)
@@ -74,6 +76,7 @@ data class AdvancedSettings(
         add("anonymous=$anonymous")
         add("ipFilter=$ipFilterEnabled")
         add("ipFilterPath=$ipFilterPath")
+        add("indexers=" + indexers.replace("\n", "\u001F"))
         categoryRules.forEach { rule ->
             add(
                 "rule=" + listOf(rule.name, rule.extensions.joinToString(","), rule.folder)
@@ -121,7 +124,8 @@ data class AdvancedSettings(
                 maxConnections = int("maxConnections", d.maxConnections),
                 anonymous = bool("anonymous", d.anonymous),
                 ipFilterEnabled = bool("ipFilter", d.ipFilterEnabled),
-                ipFilterPath = values["ipFilterPath"].orEmpty()
+                ipFilterPath = values["ipFilterPath"].orEmpty(),
+                indexers = values["indexers"].orEmpty().replace("\u001F", "\n")
             )
         }
     }

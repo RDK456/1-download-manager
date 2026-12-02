@@ -86,6 +86,9 @@ sealed interface ContextAction {
     /** Copies the finished file's full path. */
     data object CopyPath : ContextAction
 
+    /** Finds a subtitle for a finished movie and saves it beside the file. */
+    data object FindSubtitles : ContextAction
+
     /** Copies the address this download came from. */
     data object CopyLink : ContextAction
 
@@ -165,6 +168,10 @@ fun contextActions(item: DownloadItem, hasContentFiles: Boolean): List<ContextAc
     }
     if (hasContentFiles) add(ContextAction.OpenFolder)
     if (item.status == DownloadStatus.COMPLETED && hasContentFiles) add(ContextAction.CopyPath)
+    if (item.status == DownloadStatus.COMPLETED && hasContentFiles && !item.isTorrent &&
+        com.downloadhub.core.Subtitles.queryFor(item.fileName) != null &&
+        item.fileName.substringAfterLast('.', "").lowercase() in setOf("mp4", "mkv", "avi", "mov", "webm", "m4v", "wmv")
+    ) add(ContextAction.FindSubtitles)
     if (!item.isTorrent) add(ContextAction.CopyLink)
     if (item.isTorrent) {
         if (item.status != DownloadStatus.COMPLETED) add(ContextAction.Stream)
@@ -191,6 +198,7 @@ fun contextActionLabel(action: ContextAction): String = when (action) {
     ContextAction.Open -> "Open"
     ContextAction.OpenFolder -> "Open destination folder"
     ContextAction.CopyPath -> "Copy file path"
+    ContextAction.FindSubtitles -> "Find subtitles"
     ContextAction.CopyLink -> "Copy download link"
     ContextAction.CopyMagnet -> "Copy magnet link"
     ContextAction.ExportTorrent -> "Export .torrent..."

@@ -593,6 +593,7 @@ fun DownloadHubApp(
                         onPickTorrent = viewModel::addTorrentFile
                     )
                     AppDestination.SEARCH -> SearchScreen(
+                        extraSources = remember(advanced.indexers) { com.downloadhub.core.TorznabIndexers.parse(advanced.indexers) },
                         // The search itself is held above the destination switch, so
                         // queuing a download and coming back finds the same query and
                         // the same results rather than an empty box. Comparing one
@@ -710,7 +711,9 @@ fun DownloadHubApp(
                     AppDestination.ADVANCED -> AdvancedSettingsScreen(
                         settings = advanced,
                         onSave = viewModel::saveAdvanced,
-                        onImportIpFilter = viewModel::importIpFilter
+                        onImportIpFilter = viewModel::importIpFilter,
+                        onExportBackup = viewModel::exportBackup,
+                        onImportBackup = viewModel::importBackup
                     )
                     AppDestination.QUEUES -> QueuesScreen(
                         queues = queues,

@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.downloadhub.core.RiskySources
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -93,7 +94,14 @@ class SearchPanelState {
     var sources by mutableStateOf(emptySet<String>())
 
     /** The rows actually listed: [results] narrowed to [sources]. */
-    val visible: List<SearchResult> get() = SearchFilter.apply(results, sources)
+    val visible: List<SearchResult>
+        get() {
+            val (lo, hi) = SIZE_BANDS[sizeBand].second
+            return SearchFilter.sizeRange(SearchFilter.apply(results, sources), lo, hi)
+        }
+
+    /** Index into [SIZE_BANDS]; 0 is any size. */
+    var sizeBand by mutableStateOf(0)
 
     /** Whether there is anything to clear. */
     val hasAnything: Boolean
@@ -114,6 +122,7 @@ class SearchPanelState {
         busy = false
         message = null
         sources = emptySet()
+        sizeBand = 0
     }
 
     /** Toggles one source, dropping to "all" when the last one is switched off. */
@@ -126,7 +135,8 @@ class SearchPanelState {
 fun SearchPanel(
     state: SearchPanelState,
     onPick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    extraSources: List<com.downloadhub.core.SearchSource> = emptyList()
 ) {
     val query = state.query
     val group = state.group
@@ -135,7 +145,7 @@ fun SearchPanel(
     val busy = state.busy
     val message = state.message
     val scope = rememberCoroutineScope()
-    val sources = remember { defaultSearchSources() }
+    val sources = remember(extraSources) { defaultSearchSources() + extraSources }
 
     fun run() {
         val trimmed = state.query.trim()
@@ -154,6 +164,7 @@ fun SearchPanel(
         // at one site and now searches for something else wants results, not the empty
         // list that site happens to have for a word it does not index.
         state.sources = emptySet()
+        state.sizeBand = 0
         state.job = scope.launch {
             val answer = searchSources(
                 sources = sources,
@@ -274,8 +285,58 @@ fun SearchPanel(
         // asked yet is a list of tabs on an empty page. Each carries its own count, so
         // switching one off is a decision about how many rows are being hidden, made
         // before it is made.
+        var askRisky by remember { mutableStateOf<SearchResult?>(null) }
+        askRisky?.let { pending ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { askRisky = null },
+                title = { Text("Risky source") },
+                text = {
+                    Text(
+                        "${SOURCE_LABELS[pending.source] ?: pending.source} is known for fake and " +
+                            "malware uploads, and no other source lists this one. Add it anyway?"
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { askRisky = null; onPick(pending.magnet) }) { Text("Add anyway") }
+                },
+                dismissButton = { TextButton(onClick = { askRisky = null }) { Text("Cancel") } }
+            )
+        }
         val visible = state.visible
-        val facets = remember(results) { SearchFilter.sources(results, SOURCE_LABELS) }
+        val extraLabels = remember(extraSources) { extraSources.associate { it.id to it.label } }
+        val facets = remember(results) { SearchFilter.sources(results, SOURCE_LABELS + extraLabels) }
+        if (results.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Size", fontSize = 10.sp, color = AppTheme.Palette.faint)
+                Spacer(Modifier.width(8.dp))
+                SIZE_BANDS.forEachIndexed { index, (label, _) ->
+                    val on = index == state.sizeBand
+                    Box(
+                        Modifier
+                            .padding(end = 4.dp)
+                            .background(
+                                if (on) AppTheme.Palette.accentContainer else AppTheme.Palette.surface,
+                                RoundedCornerShape(4.dp)
+                            )
+                            .clickable { state.sizeBand = index }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            label,
+                            fontSize = 10.sp,
+                            color = if (on) AppTheme.Palette.onAccent else AppTheme.Palette.muted
+                        )
+                    }
+                }
+                if (state.sizeBand > 0 && visible.size != results.size) {
+                    Spacer(Modifier.width(6.dp))
+                    Text("${results.size - visible.size} hidden", fontSize = 10.sp, color = AppTheme.Palette.faint)
+                }
+            }
+        }
         if (facets.size > 1) {
             Row(
                 Modifier
@@ -328,11 +389,14 @@ fun SearchPanel(
                 results.isEmpty() && message == null && outcome == null -> TorrentPicks(onPick)
                 results.isEmpty() -> CenteredNote("Nothing found for \"${state.query.trim()}\".")
                 visible.isEmpty() -> CenteredNote(
-                    "Nothing from the chosen sources. All ${results.size} results are hidden."
+                    "Nothing matches the chosen sources and size. All ${results.size} results are hidden."
                 )
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(visible, key = { it.source + it.infoHash }) { result ->
-                        SearchRow(result) { onPick(result.magnet) }
+                        SearchRow(result) {
+                            // A source known for fakes and malware asks first.
+                            if (RiskySources.isRisky(result)) askRisky = result else onPick(result.magnet)
+                        }
                     }
                 }
             }
@@ -403,6 +467,16 @@ private fun CenteredNote(text: String) {
     }
 }
 
+private const val GB = 1_000_000_000L
+
+/** Size filters: label and (min, max) bytes, 0 meaning no bound. */
+private val SIZE_BANDS = listOf(
+    "Any size" to (0L to 0L),
+    "Under 1 GB" to (0L to GB),
+    "1–5 GB" to (GB to 5 * GB),
+    "Over 5 GB" to (5 * GB to 0L)
+)
+
 /** One result: what it is, how big, how many are sharing it, and where to get it. */
 @Composable
 private fun SearchRow(result: SearchResult, onDownload: () -> Unit) {
@@ -462,7 +536,8 @@ private fun SearchRow(result: SearchResult, onDownload: () -> Unit) {
                 // database column and not something to read on a row, and the same
                 // spelling as the filter chip above is what makes that chip legible.
                 Text(
-                    SOURCE_LABELS[result.source] ?: result.source,
+                    (SOURCE_LABELS[result.source] ?: result.source) +
+                        if (RiskySources.isRisky(result)) " · Risky source" else "",
                     fontSize = 10.sp,
                     color = AppTheme.Palette.faint
                 )

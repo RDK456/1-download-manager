@@ -180,6 +180,8 @@ data class DesktopActions(
     val copyToClipboard: (String) -> Unit,
     /** Saves a torrent's .torrent somewhere the user picks. */
     val exportTorrent: (String) -> Unit,
+    /** Finds a subtitle for a finished movie and saves it next to the file. */
+    val findSubtitles: (String) -> Unit,
     /** Renames a finished download, on disk and in the list. */
     val renameDownload: (String, String) -> Unit,
     /** Points an unfinished download at a different folder. */
@@ -1565,6 +1567,7 @@ class DesktopController(
         readMagnetMetadata = ::readMagnetMetadata,
         copyToClipboard = { text -> copyToClipboard(text) },
         exportTorrent = ::exportTorrent,
+        findSubtitles = ::findSubtitles,
         renameDownload = ::renameDownload,
         setDownloadLocation = ::setDownloadLocation,
         setBrowserCapture = ::setBrowserCapture,
@@ -2118,6 +2121,35 @@ class DesktopController(
      * dropped is usually gone by now, and this is the same bytes that identify the
      * torrent.
      */
+    fun findSubtitles(id: String) {
+        val item = store.get(id) ?: return
+        val file = item.location?.let(::File)?.takeIf { it.isFile }
+        val query = com.downloadhub.core.Subtitles.queryFor(item.fileName)
+        if (file == null || query == null) {
+            _messages.value = "Subtitles are only found for finished movie files."
+            return
+        }
+        _messages.value = "Looking for subtitles..."
+        scope.launch {
+            val note = runCatching {
+                val all = com.downloadhub.core.Subtitles.search(query)
+                val wanted = java.util.Locale.getDefault().getDisplayLanguage(java.util.Locale.ENGLISH)
+                val language = listOf(wanted, "English")
+                    .firstOrNull { l -> all.any { it.language.equals(l, ignoreCase = true) } }
+                    ?: return@runCatching "No subtitles found for this movie."
+                val best = com.downloadhub.core.Subtitles.rank(all, language, item.fileName).first()
+                val (bytes, ext) = com.downloadhub.core.Subtitles.download(best)
+                val tag = java.util.Locale.getAvailableLocales().firstOrNull {
+                    it.getDisplayLanguage(java.util.Locale.ENGLISH).equals(language, ignoreCase = true)
+                }?.language ?: language.lowercase()
+                val target = File(file.parentFile, file.nameWithoutExtension + "." + tag + "." + ext)
+                target.writeBytes(bytes)
+                "Saved ${target.name}"
+            }.getOrElse { "Could not get subtitles: ${it.message ?: "unreachable"}" }
+            _messages.value = note
+        }
+    }
+
     fun exportTorrent(id: String) {
         val item = store.get(id)
         val source = item?.torrentFilePath?.let(::File)?.takeIf { it.isFile }

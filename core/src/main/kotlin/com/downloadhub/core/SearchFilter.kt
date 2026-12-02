@@ -56,6 +56,21 @@ object SearchFilter {
         if (selected.isEmpty()) return results
         return results.filter { it.source in selected }
     }
+
+    /**
+     * Rows whose size lies in [minBytes]..[maxBytes] (0 means no bound on that side).
+     *
+     * A row with no size (0) is kept: a source that does not publish sizes must not be
+     * hidden by a size filter. Swapped bounds are put right rather than matching nothing.
+     */
+    fun sizeRange(results: List<SearchResult>, minBytes: Long, maxBytes: Long): List<SearchResult> {
+        val lo = if (maxBytes in 1 until minBytes) maxBytes else minBytes
+        val hi = if (maxBytes in 1 until minBytes) minBytes else maxBytes
+        if (lo <= 0L && hi <= 0L) return results
+        return results.filter { r ->
+            r.sizeBytes <= 0L || (r.sizeBytes >= lo && (hi <= 0L || r.sizeBytes <= hi))
+        }
+    }
 }
 
 /** One source's share of a result list, as shown on a filter control. */

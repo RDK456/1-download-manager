@@ -509,6 +509,9 @@ fun LibraryScreen(
                      if (searchOpen) {
                         SearchPanel(
                             state = searchState,
+                            extraSources = remember(state.settings.searchIndexers) {
+                                com.downloadhub.core.TorznabIndexers.parse(state.settings.searchIndexers)
+                            },
                             // Straight into the same pre-download window every other magnet
                             // goes through, so a search result gets the file list, the
                             // folder and the stop condition without any of it being written
@@ -867,6 +870,7 @@ fun LibraryScreen(
                         ContextAction.Open -> openWithSystem(item.location)
                         ContextAction.OpenFolder -> actions.revealDownload(item.location)
                         ContextAction.CopyPath -> item.location?.let(actions.copyToClipboard)
+                        ContextAction.FindSubtitles -> actions.findSubtitles(item.id)
                         ContextAction.CopyLink -> actions.copyToClipboard(item.url)
                         // The clipboard is the one part of this that can fail silently,
                         // and a menu item that does nothing is worse than a message.

@@ -49,7 +49,9 @@ private val WEEK = listOf("M", "T", "W", "T", "F", "S", "S")
 fun AdvancedSettingsScreen(
     settings: AdvancedSettings,
     onSave: (AdvancedSettings) -> Unit,
-    onImportIpFilter: (Uri) -> Unit
+    onImportIpFilter: (Uri) -> Unit,
+    onExportBackup: (Uri) -> Unit = {},
+    onImportBackup: (Uri) -> Unit = {}
 ) {
     var draft by remember(settings) { mutableStateOf(settings) }
     var rules by remember(settings) {
@@ -67,7 +69,10 @@ fun AdvancedSettingsScreen(
     }
     var proxyHost by remember(settings) { mutableStateOf(settings.proxy.host) }
     var proxyPort by remember(settings) { mutableStateOf(if (settings.proxy.port > 0) settings.proxy.port.toString() else "") }
+    var indexers by remember(settings) { mutableStateOf(settings.indexers) }
     val pickFilter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImportIpFilter) }
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> uri?.let(onExportBackup) }
+    val loadBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onImportBackup) }
     val number = KeyboardOptions(keyboardType = KeyboardType.Number)
 
     fun setRule(index: Int, value: Triple<String, String, String>) {
@@ -171,10 +176,24 @@ fun AdvancedSettingsScreen(
             OutlinedButton(onClick = { pickFilter.launch(arrayOf("*/*")) }) { Text("Choose .dat or .p2p file") }
         }
 
+        Section("Backup") {
+            Hint("Saves your settings, queues, feeds and indexers to a file. Passwords and keys are never included.")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { saveBackup.launch("1dm-settings.txt") }, modifier = Modifier.weight(1f)) { Text("Back up") }
+                OutlinedButton(onClick = { loadBackup.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) { Text("Restore") }
+            }
+        }
+
+        Section("Search indexers") {
+            Hint("Jackett or Prowlarr: one per line as Name | Torznab URL | API key (key optional).")
+            OutlinedTextField(indexers, { indexers = it }, label = { Text("Indexers") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+        }
+
         Button(
             onClick = {
                 onSave(
                     draft.copy(
+                        indexers = indexers.trim(),
                         categoryRules = rules.mapNotNull { (name, extensions, folder) ->
                             val parsed = CategoryRules.parseExtensions(extensions)
                             if (parsed.isEmpty()) null else CategoryRule(name.trim().ifBlank { "Category" }, parsed, folder.trim())

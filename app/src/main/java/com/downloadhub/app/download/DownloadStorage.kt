@@ -224,6 +224,26 @@ class DownloadStorage(private val context: Context) {
         if (file.isDirectory) file.deleteRecursively() else file.delete()
     }
 
+    /**
+     * Saves [bytes] as [name] beside the file at [location]. A file path gets a sibling;
+     * a document address has no reachable parent, so it goes to the root of
+     * [treeUri], the folder the user chose for downloads.
+     */
+    fun saveBeside(location: String, name: String, bytes: ByteArray, treeUri: String?): String {
+        if (!location.startsWith("content:")) {
+            val target = uniqueIn(File(location).parentFile ?: root, name)
+            target.writeBytes(bytes)
+            scan(target)
+            return target.absolutePath
+        }
+        val tree = treeFor(treeUri ?: throw IOException("No download folder is selected"))
+        val document = tree.createFile("application/octet-stream", uniqueDocumentName(tree, name))
+            ?: throw IOException("Could not create $name in the selected folder")
+        context.contentResolver.openOutputStream(document.uri, "w")?.use { it.write(bytes) }
+            ?: throw IOException("Could not open the selected folder")
+        return document.uri.toString()
+    }
+
     fun outputExists(location: String?): Boolean {
         if (location.isNullOrBlank()) return false
         if (location.startsWith("content:")) {

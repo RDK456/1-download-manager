@@ -1038,6 +1038,27 @@ class DownloadViewModel(application: Application, private val saved: androidx.li
         }
     }
 
+    /** Writes the settings backup to the file the user chose. */
+    fun exportBackup(uri: android.net.Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val ok = runCatching {
+                app.contentResolver.openOutputStream(uri, "w")!!.use { it.write(settings.exportBackup().toByteArray()) }
+            }.isSuccess
+            _events.emit(DownloadEvent.Message(if (ok) "Backup saved" else "Could not save the backup"))
+        }
+    }
+
+    /** Restores settings from a backup file the user chose. */
+    fun importBackup(uri: android.net.Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val text = runCatching {
+                app.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) }
+            }.getOrNull()
+            val ok = text != null && settings.importBackup(text)
+            _events.emit(DownloadEvent.Message(if (ok) "Settings restored" else "That is not a settings backup"))
+        }
+    }
+
     /** Copies a chosen blocklist into the app's own files and switches the filter on. */
     fun importIpFilter(uri: android.net.Uri) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
