@@ -107,8 +107,8 @@ class UpdateService : Service() {
      */
     private suspend fun download(url: String, version: String, releaseName: String): Result<File> {
         val directory = File(filesDir, "updates").apply { mkdirs() }
-        val target = File(directory, "1-download-manager-$version.apk")
-        val part = File(directory, "1-download-manager-$version.apk.part")
+        val target = File(directory, "ODM-$version.apk")
+        val part = File(directory, "ODM-$version.apk.part")
         if (target.isFile && target.length() > 0L) {
             // Already fetched by an earlier run; nothing to do.
             return Result.success(target)

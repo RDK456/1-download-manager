@@ -75,6 +75,8 @@ data class DesktopUiState(
 /** Callbacks the UI is allowed to invoke. */
 data class DesktopActions(
     val addDownload: (String, Boolean, String, Int?, Boolean) -> Unit,
+    /** A file from the built-in browser; true queues it at once, false opens the review. */
+    val queueFromBrowser: (CaptureRequest, Boolean) -> Unit = { _, _ -> },
     /**
      * Queues whatever the pre-download dialog was opened for.
      *
@@ -1410,6 +1412,7 @@ class DesktopController(
 
     val actions: DesktopActions = DesktopActions(
         addDownload = ::addDownload,
+        queueFromBrowser = ::queueFromBrowser,
         addPrepared = ::addPrepared,
         addChosenVideo = ::addChosenVideo,
         listVideoFormats = { url, done ->
@@ -1832,7 +1835,7 @@ class DesktopController(
                 mirrors = if (mirrored != null) listOf(trimmed) else emptyList(),
                 fileName = name,
                 source = source,
-                category = LinkParser.categoryFor(source, name),
+                category = if (audioOnly) DownloadCategory.AUDIO else LinkParser.categoryFor(source, name),
                 quality = height?.toString(),
                 audioFormat = if (audioOnly) format else null,
                 streamFormatId = streamFormatId,

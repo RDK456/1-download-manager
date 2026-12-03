@@ -69,14 +69,29 @@ fun MenuBar(
     /** Where the bundled browser extensions were unpacked, for the integration help. */
     extensionRoot: java.io.File,
     /** The loopback pairing code the extension has to present. */
-    pairingToken: String
+    pairingToken: String,
+    /** The list, for the counts in Tools > Download history. */
+    downloads: List<QueuedDownload> = emptyList()
 ) {
     var open by remember { mutableStateOf<String?>(null) }
     var showIntegration by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     if (showAbout) AboutDialog(version) { showAbout = false }
+    // Once after an update, never on a fresh install.
+    var showNew by remember { mutableStateOf(com.downloadhub.core.WhatsNew.dueOnce(java.io.File(AppPaths.home, "seen-version.txt"), version, upgraded = downloads.isNotEmpty())) }
+    if (showNew) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showNew = false },
+        properties = APP_DIALOG_PROPERTIES,
+        title = { Text("What's new in $version") },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                com.downloadhub.core.WhatsNew.HIGHLIGHTS.forEach { Text("•  $it", fontSize = 13.sp, modifier = Modifier.padding(vertical = 3.dp)) }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { showNew = false }) { Text("Got it") } }
+    )
     var showUsage by remember { mutableStateOf(false) }
-    if (showUsage) UsageDialog { showUsage = false }
+    if (showUsage) UsageDialog(downloads) { showUsage = false }
     // Where each label ended up, so its panel opens underneath it.
     val offsets = remember { mutableStateMapOf<String, Int>() }
 
@@ -96,7 +111,7 @@ fun MenuBar(
                 ) {
                     if (roomForWordmark) {
                         // The wordmark on a small LCD plate, as on the Android app.
-                        LcdPlate("1DM")
+                        LcdPlate("ODM")
                         Spacer(Modifier.width(20.dp))
                     }
                     MenuLabel("File", open == "File", { offsets["File"] = it }) {
@@ -171,7 +186,6 @@ fun MenuBar(
                             }
 
                             "Tools" -> {
-                                MenuItem("Browser") { open = null; DesktopBrowserState.open = true }
                                 MenuItem("Create torrent...") { open = null; onCreateTorrent() }
                                 MenuItem("Download history") { open = null; showUsage = true }
                                 if (AutoStart.available()) {
@@ -189,7 +203,7 @@ fun MenuBar(
                                 MenuItem("Report a problem") { open = null; browse("https://github.com/${DesktopUpdateChecker.REPOSITORY}/issues") }
                                 MenuItem("Source code") { open = null; browse("https://github.com/${DesktopUpdateChecker.REPOSITORY}") }
                                 MenuDivider()
-                                MenuItem("About 1 download manager") { open = null; showAbout = true }
+                                MenuItem("About Open Download Manager") { open = null; showAbout = true }
                             }
                         }
                     }
@@ -225,7 +239,7 @@ private fun AboutDialog(version: String, onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         properties = APP_DIALOG_PROPERTIES,
-        title = { Text("1 download manager") },
+        title = { Text("Open Download Manager") },
         text = {
             Column {
                 Text("Version $version", fontSize = 12.sp, color = AppTheme.Palette.muted)

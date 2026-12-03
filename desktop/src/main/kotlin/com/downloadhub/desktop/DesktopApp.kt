@@ -86,6 +86,7 @@ fun SettingsDialog(
     onAddToBrowser: (InstalledBrowser) -> Unit = {}
 ) {
     var section by remember { mutableStateOf(SettingsSection.APPEARANCE) }
+    var settingsQuery by remember { mutableStateOf("") }
     var folder by remember { mutableStateOf(settings.downloadDir) }
     var concurrent by remember { mutableStateOf(settings.maxConcurrent.toString()) }
     // Shown in KB/s, the unit it is typed and saved in. It was shown in bytes and saved as
@@ -154,7 +155,21 @@ fun SettingsDialog(
             Row(Modifier.height(470.dp)) {
                 // ---- the sections ---------------------------------------------------
                 Column(Modifier.width(170.dp).fillMaxHeight()) {
-                    SettingsSection.entries.forEach { entry ->
+                    androidx.compose.material3.OutlinedTextField(
+                        value = settingsQuery,
+                        onValueChange = { q ->
+                            settingsQuery = q
+                            // Jump to the first section that has it, so typing is enough.
+                            SettingsSection.entries.firstOrNull { it.matches(q) }?.let { section = it }
+                        },
+                        placeholder = { Text("Search settings", fontSize = 12.sp) },
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                    )
+                    val shownSections = SettingsSection.entries.filter { it.matches(settingsQuery) }
+                    if (shownSections.isEmpty()) Text("No setting matches", fontSize = 12.sp, color = AppTheme.Palette.muted, modifier = Modifier.padding(12.dp))
+                    shownSections.forEach { entry ->
                         val selected = entry == section
                         Text(
                             entry.label,
@@ -347,8 +362,8 @@ fun SettingsDialog(
                             var backupNote by remember { mutableStateOf("") }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
-                                    val chooser = javax.swing.JFileChooser(File(System.getProperty("user.home") ?: ".", "1dm-settings.json"))
-                                    chooser.selectedFile = File(chooser.currentDirectory, "1dm-settings.json")
+                                    val chooser = javax.swing.JFileChooser(File(System.getProperty("user.home") ?: ".", "odm-settings.json"))
+                                    chooser.selectedFile = File(chooser.currentDirectory, "odm-settings.json")
                                     backupNote = if (chooser.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
                                         runCatching {
                                             chooser.selectedFile.writeText(
@@ -618,15 +633,21 @@ fun SettingsDialog(
 }
 
 /** The pages of Settings, in the order they are listed. */
-private enum class SettingsSection(val label: String) {
-    APPEARANCE("Appearance"),
-    DOWNLOADS("Downloads"),
-    SPEED("Speed"),
-    BITTORRENT("BitTorrent"),
-    CONNECTION("Connection"),
-    CATEGORIES("Categories"),
-    BROWSER("Browser"),
-    ABOUT("Tools")
+/** [words] are what someone might type into the search to find this section. */
+private enum class SettingsSection(val label: String, val words: String) {
+    APPEARANCE("Appearance", "theme dark light colour color palette look"),
+    DOWNLOADS("Downloads", "folder save location cache temporary when finished window tray minimise start windows extract scan antivirus github mirror concurrent parallel retries connections"),
+    SPEED("Speed", "limit bandwidth upload download alternative schedule slow data cap"),
+    BITTORRENT("BitTorrent", "torrent peers port dht lsd encryption privacy anonymous ip filter watched folder backup restore indexers seeding ratio"),
+    CONNECTION("Connection", "proxy socks http host port network"),
+    CATEGORIES("Categories", "category extensions file types folders sort"),
+    BROWSER("Browser", "extension chrome firefox edge capture integration phone pairing pin aria2 rpc command line scripts"),
+    ABOUT("Tools", "about version update logs");
+
+    fun matches(query: String): Boolean {
+        val q = query.trim().lowercase()
+        return q.isEmpty() || q.split(' ').filter { it.isNotBlank() }.all { it in label.lowercase() || it in words }
+    }
 }
 
 /** One category while it is being edited; extensions stay as typed until Save. */

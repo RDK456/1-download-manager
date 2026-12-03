@@ -1221,7 +1221,7 @@ class DownloadViewModel(application: Application, private val saved: androidx.li
         val intent = app.container.batteryOptimisation.requestIntent()
             ?: app.container.batteryOptimisation.settingsIntent()
         runCatching { context.startActivity(intent) }
-            .onFailure { notify("Open Settings > Apps > 1 download manager > Battery > Unrestricted") }
+            .onFailure { notify("Open Settings > Apps > ODM > Battery > Unrestricted") }
     }
 
     fun setAutoRemoveCompleted(enabled: Boolean) {

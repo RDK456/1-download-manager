@@ -179,7 +179,7 @@ fun AdvancedSettingsScreen(
         Section("Backup") {
             Hint("Saves your settings, queues, feeds and indexers to a file. Passwords and keys are never included.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { saveBackup.launch("1dm-settings.txt") }, modifier = Modifier.weight(1f)) { Text("Back up") }
+                OutlinedButton(onClick = { saveBackup.launch("odm-settings.txt") }, modifier = Modifier.weight(1f)) { Text("Back up") }
                 OutlinedButton(onClick = { loadBackup.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) { Text("Restore") }
             }
         }

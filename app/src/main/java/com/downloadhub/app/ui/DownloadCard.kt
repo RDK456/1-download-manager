@@ -405,7 +405,7 @@ private fun progressDetail(item: DownloadEntity): String = when (item.status) {
 
 fun sourceLabel(source: DownloadSource): String = when (source) {
     DownloadSource.HTTP -> "Direct file"
-    DownloadSource.YOUTUBE -> "YouTube"
+    DownloadSource.YOUTUBE -> "Video site"
     DownloadSource.TORRENT -> "Torrent"
 }
 

@@ -23,7 +23,7 @@ class AppUpdateTest {
     fun releaseKnowsIfItIsNewer() {
         val release = ReleaseInfo(
             tag = "v1.2.0",
-            name = "1 download manager v1.2.0",
+            name = "Open Download Manager v1.2.0",
             notes = "notes",
             pageUrl = "https://github.com/RDK456/1-download-manager/releases/tag/v1.2.0",
             publishedAt = "2026-09-26T00:00:00Z",
@@ -66,15 +66,15 @@ class AppUpdateTest {
         val release = release(
             tag = "v1.5.6",
             assets = listOf(
-                ReleaseAsset("1-download-manager-1.5.6.apk", "https://example.com/u.apk", 132),
-                ReleaseAsset("1-download-manager-1.5.6-arm64-v8a.apk", "https://example.com/a.apk", 70),
-                ReleaseAsset("1-download-manager-1.5.6-x86_64.apk", "https://example.com/x.apk", 72)
+                ReleaseAsset("ODM-1.5.6.apk", "https://example.com/u.apk", 132),
+                ReleaseAsset("ODM-1.5.6-arm64-v8a.apk", "https://example.com/a.apk", 70),
+                ReleaseAsset("ODM-1.5.6-x86_64.apk", "https://example.com/x.apk", 72)
             )
         )
-        assertEquals("1-download-manager-1.5.6-arm64-v8a.apk", release.installAsset(listOf("arm64-v8a", "armeabi-v7a"))?.name)
-        assertEquals("1-download-manager-1.5.6-x86_64.apk", release.installAsset(listOf("x86_64", "x86"))?.name)
-        assertEquals("1-download-manager-1.5.6.apk", release.installAsset(listOf("armeabi-v7a"))?.name)
-        assertEquals("1-download-manager-1.5.6.apk", release.installAsset(emptyList())?.name)
+        assertEquals("ODM-1.5.6-arm64-v8a.apk", release.installAsset(listOf("arm64-v8a", "armeabi-v7a"))?.name)
+        assertEquals("ODM-1.5.6-x86_64.apk", release.installAsset(listOf("x86_64", "x86"))?.name)
+        assertEquals("ODM-1.5.6.apk", release.installAsset(listOf("armeabi-v7a"))?.name)
+        assertEquals("ODM-1.5.6.apk", release.installAsset(emptyList())?.name)
     }
 
     @Test
@@ -82,7 +82,7 @@ class AppUpdateTest {
         val json = """
             {
               "tag_name": "v1.3.0",
-              "name": "1 download manager v1.3.0",
+              "name": "Open Download Manager v1.3.0",
               "body": "Added breadcrumbs",
               "html_url": "https://github.com/RDK456/1-download-manager/releases/tag/v1.3.0",
               "published_at": "2026-09-26T10:00:00Z",

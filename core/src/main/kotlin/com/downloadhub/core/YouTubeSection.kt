@@ -14,9 +14,11 @@ data class YouTubeEntry(
     /** Seconds, or zero when the listing did not say. Zero is not short. */
     val durationSeconds: Long,
     /** The uploader where offered; flat listings usually offer it. */
-    val uploader: String? = null
+    val uploader: String? = null,
+    /** The page itself, for a video from any site but YouTube: its id makes no URL. */
+    val link: String? = null
 ) {
-    val url: String get() = "https://www.youtube.com/watch?v=$id"
+    val url: String get() = link ?: "https://www.youtube.com/watch?v=$id"
 }
 
 /**
@@ -86,14 +88,18 @@ private fun readEntry(row: JsonValue.Obj): YouTubeEntry? {
         ?: row.string("url")?.let { youTubeIdFromUrl(it) }
         ?: row.string("webpage_url")?.let { youTubeIdFromUrl(it) }
         ?: return null
-    if (!id.matches(Regex("[A-Za-z0-9_-]{11}"))) return null
+    // Any other site (Instagram, TikTok, X...) has ids of its own shape and a page of its own.
+    val page = (row.string("webpage_url") ?: row.string("url"))
+        ?.takeIf { it.startsWith("http") && youTubeIdFromUrl(it) == null && !VideoSites.hostOf(it).orEmpty().startsWith("youtu") }
+    if (page == null && !id.matches(Regex("[A-Za-z0-9_-]{11}"))) return null
     val title = row.string("title")?.takeIf { it.isNotBlank() } ?: id
     return YouTubeEntry(
         id = id,
         title = title,
         durationSeconds = row.number("duration").takeIf { it > 0L } ?: 0L,
         uploader = row.string("uploader")?.takeIf { it.isNotBlank() }
-            ?: row.string("channel")?.takeIf { it.isNotBlank() }
+            ?: row.string("channel")?.takeIf { it.isNotBlank() },
+        link = page
     )
 }
 

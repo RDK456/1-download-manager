@@ -342,7 +342,7 @@ downloadsApi.downloads.onChanged.addListener((delta) => {
   }
 });
 
-// ---- right-click "Download with 1DM" ------------------------------------------------
+// ---- right-click "Download with ODM" ------------------------------------------------
 //
 // On a link, an image, a video or audio element, or selected text containing a link.
 // Sent whatever the "catch every download" switch says: choosing it is the user asking.
@@ -353,12 +353,12 @@ menuApi.runtime.onInstalled.addListener(async () => {
   await menus.removeAll();
   menus.create({
     id: "dlm-download",
-    title: "Download with 1DM",
+    title: "Download with ODM",
     contexts: ["link", "image", "video", "audio"],
   });
   menus.create({
     id: "dlm-download-selection",
-    title: "Download selected links with 1DM",
+    title: "Download selected links with ODM",
     contexts: ["selection"],
   });
 });
@@ -391,8 +391,8 @@ menus.onClicked.addListener(async (info, tab) => {
     if (!sent.ok) { result = sent; break; }
   }
   const text = result.ok
-    ? urls.length > 1 ? `Sent ${urls.length} links to 1 download manager` : "Sent to 1 download manager"
-    : "1 download manager: " + (result.reason || "not connected");
+    ? urls.length > 1 ? `Sent ${urls.length} links to ODM` : "Sent to ODM"
+    : "ODM: " + (result.reason || "not connected");
   if (tab && tab.id !== undefined) {
     menuApi.tabs.sendMessage(tab.id, { type: "dlm-toast", text }).catch(() => {});
   }

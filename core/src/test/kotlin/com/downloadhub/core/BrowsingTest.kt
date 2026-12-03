@@ -8,6 +8,15 @@ import org.junit.Test
 
 class BrowsingTest {
     @Test
+    fun foundFilesKeepTheOriginalTitleAndAnExtension() {
+        assertEquals("My clip_ part 1.mp4", Browsing.foundName("video", "https://c.test/videoplayback?x=1", null, "My clip: part 1", false))
+        assertEquals("Song.m4a", Browsing.foundName("audio", "https://c.test/a1.m4a", "Song", "Page", false))
+        assertEquals("Talk", Browsing.foundName("stream", "https://c.test/i.m3u8", null, "Talk", false))
+        assertEquals(null, Browsing.foundName("video", "https://c.test/original.mp4", "Download", "Page", true))
+        assertEquals(null, Browsing.foundName("image", "https://c.test/cat.jpg", null, "Page", false))
+    }
+
+    @Test
     fun addressesAndSearches() {
         assertEquals("https://example.com/a", Browsing.addressToUrl(" example.com/a "))
         assertEquals("http://x.org", Browsing.addressToUrl("http://x.org"))

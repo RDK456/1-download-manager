@@ -281,7 +281,7 @@ try {
     if (-not $DesktopOnly) {
         $apkBuilt = if ($useDebug) { $DebugApkBuilt } else { $ReleaseApkBuilt }
         if (-not (Test-Path $apkBuilt)) { throw "APK not found at $apkBuilt" }
-        $apkAsset = Join-Path $RepoRoot ("1-download-manager-$newVersion.apk")
+        $apkAsset = Join-Path $RepoRoot ("ODM-$newVersion.apk")
         Copy-Item $apkBuilt $apkAsset -Force
         $apkHash = (Get-FileHash $apkAsset -Algorithm SHA256).Hash
         $apkSize = (Get-Item $apkBuilt).Length
@@ -291,7 +291,7 @@ try {
         # uploaded first, so installs from before this pick it as they always did.
         $abiApkAssets = @(Get-ChildItem (Split-Path $apkBuilt) -Filter '*.apk' | ForEach-Object {
             if ($_.Name -match '-(arm64-v8a|x86_64)-') {
-                $dest = Join-Path $RepoRoot ("1-download-manager-$newVersion-" + $Matches[1] + ".apk")
+                $dest = Join-Path $RepoRoot ("ODM-$newVersion-" + $Matches[1] + ".apk")
                 Copy-Item $_.FullName $dest -Force
                 Write-Host ("APK {0} {1} bytes" -f $Matches[1], $_.Length) -ForegroundColor DarkGray
                 $dest
@@ -309,7 +309,7 @@ try {
         Select-Object -First 1
     $msiAsset = $null
     if ($msiBuilt) {
-        $msiAsset = Join-Path $RepoRoot ("1-download-manager-$newVersion.msi")
+        $msiAsset = Join-Path $RepoRoot ("ODM-$newVersion.msi")
         Copy-Item $msiBuilt.FullName $msiAsset -Force
         Write-Host ("MSI {0} bytes" -f (Get-Item $msiBuilt.FullName).Length) -ForegroundColor DarkGray
     } else {
@@ -333,7 +333,7 @@ try {
             Where-Object { $_.Name -like "*$newVersion*" } |
             Select-Object -First 1
         if (-not $zipBuilt) { throw "No portable zip for $newVersion was produced by :desktop:packageZip." }
-        $zipAsset = Join-Path $RepoRoot ("1-download-manager-$newVersion-portable.zip")
+        $zipAsset = Join-Path $RepoRoot ("ODM-$newVersion-portable.zip")
         Copy-Item $zipBuilt.FullName $zipAsset -Force
         Write-Host ("ZIP {0} bytes" -f (Get-Item $zipBuilt.FullName).Length) -ForegroundColor DarkGray
     }
@@ -370,7 +370,7 @@ try {
     & $git add --all
     & $git commit -m "Release $tag"
     if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $strictPreference; throw 'Nothing to commit or the commit failed.' }
-    & $git tag -a $tag -m "1 download manager $newVersion"
+    & $git tag -a $tag -m "Open Download Manager $newVersion"
     if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $strictPreference; throw "Creating tag $tag failed." }
 
     & $git push origin main
@@ -398,7 +398,7 @@ try {
     }
     if ([string]::IsNullOrWhiteSpace($Notes)) {
         $Notes = @"
-1 download manager $newVersion
+Open Download Manager $newVersion
 
 Highlights:
 $commitList
@@ -455,14 +455,14 @@ Open this app's Settings -> Check for updates to install this release.
     if ($assets.Count -eq 0) { throw 'Nothing to publish: no assets were produced.' }
 
     $releaseArgs = @('release', 'create', $tag) + $assets +
-        @('--title', "1 download manager $newVersion") + $notesArgs
+        @('--title', "Open Download Manager $newVersion") + $notesArgs
     if ($Draft) { $releaseArgs += '--draft' }
     & $gh @releaseArgs
     if ($LASTEXITCODE -ne 0) {
         Write-Host 'Release already exists; updating it instead.' -ForegroundColor Yellow
         & $gh release upload $tag @assets --clobber
         if ($LASTEXITCODE -ne 0) { throw "Could not upload the assets to release $tag." }
-        & $gh release edit $tag --title "1 download manager $newVersion" @notesArgs
+        & $gh release edit $tag --title "Open Download Manager $newVersion" @notesArgs
         if ($LASTEXITCODE -ne 0) { throw "Could not update release $tag." }
     }
 

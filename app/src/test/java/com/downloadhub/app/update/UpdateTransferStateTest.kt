@@ -17,7 +17,7 @@ import org.junit.Test
  */
 class UpdateTransferStateTest {
 
-    private val apk = File("1-download-manager-1.2.8.apk")
+    private val apk = File("ODM-1.2.8.apk")
 
     /**
      * The state holder is a process-wide singleton, so each test starts from a known

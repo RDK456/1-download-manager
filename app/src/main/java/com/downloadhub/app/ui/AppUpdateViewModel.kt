@@ -417,7 +417,7 @@ class AppUpdateViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private fun updateFile(version: String): File =
-        File(File(app.filesDir, "updates"), "1-download-manager-$version.apk")
+        File(File(app.filesDir, "updates"), "ODM-$version.apk")
 
     private companion object {
         const val APK_MIME_TYPE = "application/vnd.android.package-archive"

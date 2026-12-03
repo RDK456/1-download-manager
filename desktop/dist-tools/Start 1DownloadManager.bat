@@ -1,6 +1,6 @@
 @echo off
 rem -----------------------------------------------------------------------
-rem Starts 1 download manager without the packaged launcher.
+rem Starts Open Download Manager without the packaged launcher.
 rem
 rem Use this when 1DownloadManager.exe says "Failed to launch JVM".
 rem

@@ -27,7 +27,7 @@ fun CloseDialog(
     AlertDialog(
         onDismissRequest = onCancel,
             properties = APP_DIALOG_PROPERTIES,
-        title = { Text("Close 1 download manager?", fontWeight = FontWeight.SemiBold) },
+        title = { Text("Close Open Download Manager?", fontWeight = FontWeight.SemiBold) },
         text = {
             Text(
                 when {

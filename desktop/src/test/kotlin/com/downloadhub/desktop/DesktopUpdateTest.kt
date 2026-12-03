@@ -57,9 +57,9 @@ class DesktopUpdateTest {
     fun onlyTheWindowsInstallerIsOffered() {
         val release = GithubRelease(
             tag = "v1.5.0",
-            name = "1 download manager 1.5.0",
+            name = "Open Download Manager 1.5.0",
             assets = listOf(
-                GithubAsset("1-download-manager-1.5.0.apk", "https://x/apk", 132_000_000),
+                GithubAsset("ODM-1.5.0.apk", "https://x/apk", 132_000_000),
                 GithubAsset("1DownloadManager-1.5.0.msi", "https://x/msi", 158_000_000)
             )
         )
@@ -72,7 +72,7 @@ class DesktopUpdateTest {
     fun aReleaseWithOnlyAnApkSaysSoRatherThanOfferingIt() {
         val release = GithubRelease(
             tag = "v1.5.0",
-            assets = listOf(GithubAsset("1-download-manager-1.5.0.apk", "https://x/apk", 1))
+            assets = listOf(GithubAsset("ODM-1.5.0.apk", "https://x/apk", 1))
         )
         assertNull("an android-only release has no windows installer", release.installer())
     }
@@ -96,7 +96,7 @@ class DesktopUpdateTest {
         val json = """
             {
               "tag_name": "v9.9.9",
-              "name": "1 download manager 9.9.9",
+              "name": "Open Download Manager 9.9.9",
               "draft": false,
               "prerelease": false,
               "assets": [

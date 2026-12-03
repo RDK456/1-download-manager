@@ -240,6 +240,17 @@ fun QuickAddDialog(
             }
         }
 
+        // Said before the download starts, not after it fails halfway. 100 MB kept spare, as the phone does.
+        val free = freeSpace(folder)
+        val needed = size
+        if (free != null && needed != null && needed + 100_000_000L > free) {
+            Text(
+                "Not enough space: needs ${DisplayFormat.bytes(needed)}, ${DisplayFormat.bytes(free)} free. Choose another folder or free some space.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
         OutlinedTextField(
             value = fileName,
             onValueChange = { fileName = it; nameEdited = true },

@@ -28,12 +28,12 @@ class UpdateFlowTest {
         prerelease: Boolean = false
     ) = GithubRelease(
         tag = tag,
-        name = "1 download manager ${tag.removePrefix("v")}",
+        name = "Open Download Manager ${tag.removePrefix("v")}",
         draft = draft,
         prerelease = prerelease,
         assets = buildList {
-            if (withInstaller) add(GithubAsset("1-download-manager-${tag.removePrefix("v")}.msi", "https://x/msi", 100))
-            if (withZip) add(GithubAsset("1-download-manager-${tag.removePrefix("v")}-portable.zip", "https://x/zip", 200))
+            if (withInstaller) add(GithubAsset("ODM-${tag.removePrefix("v")}.msi", "https://x/msi", 100))
+            if (withZip) add(GithubAsset("ODM-${tag.removePrefix("v")}-portable.zip", "https://x/zip", 200))
         }
     )
 

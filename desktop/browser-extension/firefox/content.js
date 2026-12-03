@@ -1,5 +1,5 @@
 /**
- * Turns download clicks into hand-offs to 1 download manager.
+ * Turns download clicks into hand-offs to Open Download Manager.
  *
  * Only intercepts a click when the app is actually reachable and paired, so the
  * browser keeps its normal behaviour whenever the app is closed. That matters: a
@@ -103,7 +103,7 @@ async function sendLink(url, extra) {
 
 async function handOff(url, fileName) {
   const result = await sendLink(url, { fileName: fileName || "" });
-  notify(result.ok ? "Opened in 1 download manager" : "1 download manager: " + (result.reason || "not connected"));
+  notify(result.ok ? "Opened in ODM" : "ODM: " + (result.reason || "not connected"));
   return result.ok;
 }
 
@@ -201,7 +201,7 @@ function buttonFor(player) {
   wrap.className = "dlm";
   const key = document.createElement("div");
   key.className = "key";
-  key.title = "Download with 1 download manager";
+  key.title = "Download with ODM";
   // Built with DOM calls, never innerHTML: YouTube enforces Trusted Types, and a string
   // assigned to innerHTML there throws and the button never appears.
   key.append(downloadIcon(), Object.assign(document.createElement("span"), { textContent: "Download" }));
@@ -210,8 +210,8 @@ function buttonFor(player) {
     // Opens the app's Add Download window for this video; nothing is queued until it is confirmed there.
     const result = await sendLink(linkFor(player), {});
     notify(result && result.ok
-      ? "Opened in 1 download manager"
-      : "1 download manager: " + ((result && result.reason) || "not connected"));
+      ? "Opened in ODM"
+      : "ODM: " + ((result && result.reason) || "not connected"));
   });
   wrap.appendChild(key);
   root.appendChild(wrap);
@@ -272,7 +272,7 @@ function probeApp() {
 probeApp();
 setInterval(probeApp, 4000);
 
-// A short confirmation for the right-click "Download with 1DM".
+// A short confirmation for the right-click "Download with ODM".
 // Every link inside the current selection: the menu only receives the selected *text*,
 // which for a list of link names has no addresses in it.
 function selectedLinks() {

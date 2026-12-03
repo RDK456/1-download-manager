@@ -21,6 +21,8 @@ object LinkParser {
         return when {
             normalized.startsWith("magnet:") -> DownloadSource.TORRENT
             isYouTube(normalized) -> DownloadSource.YOUTUBE
+            // Instagram, TikTok, Reddit, X...: a page with a video, read by yt-dlp.
+            VideoSites.isVideoSite(normalized) -> DownloadSource.YOUTUBE
             // A stream playlist is not a file; yt-dlp fetches and merges its segments.
             normalized.substringBefore('?').let { it.endsWith(".m3u8") || it.endsWith(".mpd") } ->
                 DownloadSource.YOUTUBE

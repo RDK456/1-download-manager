@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">1 download manager</string>
+    <string name="app_name">ODM</string>
     <string name="app_tagline">One queue for every download</string>
     <string name="notification_channel_downloads">Download progress</string>
     <string name="notification_channel_complete">Download complete</string>

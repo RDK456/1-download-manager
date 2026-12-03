@@ -243,7 +243,7 @@ fun AddSheet(
                     )
                 )
                 is LinkCheck.YouTube -> {
-                    NoteCard(AddNote(NoteLevel.INFO, "A YouTube link", "The YouTube tab lists every quality and format, and handles whole playlists."))
+                    NoteCard(AddNote(NoteLevel.INFO, "A video link", "The YouTube tab reads it and lists every video quality and audio format."))
                     Button({ onOpenYouTubeTab(link.trim()) }, Modifier.fillMaxWidth()) { Text("Open in YouTube tab") }
                 }
                 else -> Unit

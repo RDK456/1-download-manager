@@ -33,7 +33,7 @@ class SystemTrayIcon(
             val tray = SystemTray.getSystemTray()
             val menu = PopupMenu()
 
-            val show = MenuItem("Open 1 download manager").apply {
+            val show = MenuItem("Open Open Download Manager").apply {
                 addActionListener { onShow() }
             }
             val resume = MenuItem("Resume all").apply {
@@ -65,7 +65,7 @@ class SystemTrayIcon(
             // drawing it here would load the whole graphics library for a start to the tray.
             val artwork = SystemTrayIcon::class.java.getResourceAsStream("/tray-icon.png")
                 ?.use { javax.imageio.ImageIO.read(it) } ?: AppArtwork.icon(32)
-            val icon = TrayIcon(artwork, "1 download manager")
+            val icon = TrayIcon(artwork, "Open Download Manager")
             icon.setImage(autoSized(icon.image))
             icon.setPopupMenu(menu)
             // Left click is the fastest way back to a hidden window.
@@ -85,11 +85,11 @@ class SystemTrayIcon(
                 if (speed.isBlank()) "$done$activeCount downloading" else "$done$activeCount • $speed"
             }
 
-            else -> "1 download manager"
+            else -> "Open Download Manager"
         }
         runCatching {
 
-            icon.toolTip = "1 download manager - $text"
+            icon.toolTip = "ODM - $text"
         }
     }
 

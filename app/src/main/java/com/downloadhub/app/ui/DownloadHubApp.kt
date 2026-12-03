@@ -70,6 +70,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -133,7 +134,7 @@ import com.downloadhub.app.ui.theme.screws
 import com.downloadhub.app.ui.theme.Lcd
 import kotlinx.coroutines.flow.collectLatest
 
-private const val APP_TITLE = "1 download manager"
+private const val APP_TITLE = "ODM"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -301,6 +302,27 @@ fun DownloadHubApp(
             }
         }
 
+        // Once after an update, never on a fresh install.
+        val newsContext = LocalContext.current
+        var showNew by remember {
+            mutableStateOf(
+                com.downloadhub.core.WhatsNew.dueOnce(
+                    java.io.File(newsContext.filesDir, "seen-version.txt"), updateViewModel.currentVersion,
+                    newsContext.packageManager.getPackageInfo(newsContext.packageName, 0).run { lastUpdateTime > firstInstallTime }
+                )
+            )
+        }
+        if (showNew) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showNew = false },
+            title = { Text("What's new in ${updateViewModel.currentVersion}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.downloadhub.core.WhatsNew.HIGHLIGHTS.forEach { Text("•  $it") }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { showNew = false }) { Text("Got it") } }
+        )
+
         LaunchedEffect(viewModel) {
             viewModel.events.collectLatest { event ->
                 when (event) {
@@ -363,9 +385,9 @@ fun DownloadHubApp(
                     onBrowse = if (destination.isRoot) ({ com.downloadhub.app.ui.browser.BrowserActivity.open(browserContext) }) else null
                 ) else TopAppBar(
                     title = {
-                        // Downloads wears the "1DM" plate in either layout, as the desktop does.
+                        // Downloads wears the "ODM" plate in either layout, as the desktop does.
                         if (destination == AppDestination.DOWNLOADS) {
-                            com.downloadhub.app.ui.theme.LcdPlate("1DM")
+                            com.downloadhub.app.ui.theme.LcdPlate("ODM")
                         } else if (com.downloadhub.app.ui.theme.UiStyle.keys) {
                             com.downloadhub.app.ui.theme.LcdPlate(destinationTitle(destination).uppercase())
                         } else Text(
@@ -1433,6 +1455,32 @@ private fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Search across the settings pages: what someone might type, mapped to the page that has it.
+        var query by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text("Search settings") },
+            leadingIcon = { Icon(Lucide.Search, contentDescription = null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (query.isNotBlank()) {
+            val words = query.trim().lowercase().split(' ').filter { it.isNotBlank() }
+            val pages = listOf(
+                Triple("Download settings", "folder concurrent parallel connections speed limit wifi mobile data battery background retries youtube quality audio format", onDownloadSettings),
+                Triple("Themes", "theme dark light colour color look appearance font scale", onThemes),
+                Triple("Queues", "queue schedule start stop time", onQueues),
+                Triple("Advanced", "categories proxy speed bittorrent torrent peers port dht encryption ip filter", onAdvanced),
+                Triple("RSS feeds", "rss feed auto download rules episodes", onRss),
+                Triple("About", "version update licence license logs report", onAbout)
+            ).filter { (title, keys, _) -> words.all { it in title.lowercase() || it in keys } }
+            if (pages.isEmpty()) Text("No setting matches \"$query\"", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            pages.forEach { (title, _, open) ->
+                SettingsNavRow(icon = Lucide.Settings, title = title, subtitle = "Open") { open() }
+            }
+            return@Column
+        }
         com.downloadhub.app.ui.expressive.component.InterfaceStyleSection()
         SettingsSection("General") {
             SettingsNavRow(
@@ -1462,7 +1510,7 @@ private fun SettingsScreen(
             ) { onRss() }
             SettingsNavRow(
                 icon = Lucide.Info,
-                title = "About 1 download manager",
+                title = "About Open Download Manager",
                 subtitle = "Version, source code and updates"
             ) { onAbout() }
         }

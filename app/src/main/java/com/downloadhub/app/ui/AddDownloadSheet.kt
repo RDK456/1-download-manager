@@ -323,6 +323,6 @@ private fun CategorySelector(selected: DownloadCategory?, onSelect: (DownloadCat
 
 private fun sourceTitle(source: DownloadSource): String = when (source) {
     DownloadSource.HTTP -> "Direct download"
-    DownloadSource.YOUTUBE -> "YouTube video or audio"
+    DownloadSource.YOUTUBE -> "Video or audio from a site"
     DownloadSource.TORRENT -> "BitTorrent download"
 }

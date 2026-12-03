@@ -36,7 +36,10 @@ keystore/
 # Built extension packages. They are release assets, not source: the script
 # stages them itself, and a stale one left in the repo root is a file
 # nobody meant to commit and everybody has to remember to delete.
-1-download-manager-extension-*.xpi
-1-download-manager-extension-*.zip
-1-download-manager-*-files.json
+ODM-extension-*.xpi
+ODM-extension-*.zip
+ODM-*-files.json
 skills-lock.json
+# Names used before the rename
+1-download-manager-extension-*
+1-download-manager-*-files.json

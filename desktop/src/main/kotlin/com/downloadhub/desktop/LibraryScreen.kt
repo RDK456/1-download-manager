@@ -224,7 +224,7 @@ fun LibraryScreen(
     /** Whether the RSS panel is open; one of the three panels, like Search and YouTube. */
     var rssOpen by remember { mutableStateOf(false) }
     // Free books, free TV, the player: sections that replace the list, one at a time.
-    var extraPanel by remember { mutableStateOf<RailEntry?>(null) }
+    var extraPanel by remember { mutableStateOf<RailEntry?>(if (DesktopBrowserState.devStart != null) RailEntry.Browser else null) }
     /**
      * Which kind of download is being looked at, apart from the Torrents tab.
      *
@@ -361,7 +361,8 @@ fun LibraryScreen(
                 onQuit = onQuit,
                 onCreateTorrent = { creatingTorrent = true },
                 extensionRoot = java.io.File(state.extensionPath),
-                pairingToken = state.settings.captureToken
+                pairingToken = state.settings.captureToken,
+                downloads = state.items
             )
             // Sized from the window rather than from fixed widths. The table used to
             // need 1071 dp before it stopped fitting - 230 of sidebar plus 841 of
@@ -463,6 +464,10 @@ fun LibraryScreen(
                             .background(AppTheme.Palette.surface)
                             .border(1.dp, AppTheme.Palette.outline, RoundedCornerShape(12.dp))
                     ) {
+                     if (extraPanel == RailEntry.Browser) {
+                        DesktopBrowserPanel(actions.queueFromBrowser, Modifier.fillMaxSize())
+                        return@Column
+                     }
                      if (extraPanel == RailEntry.Tv) {
                         TvPanel(modifier = Modifier.fillMaxSize())
                         return@Column
@@ -1194,6 +1199,14 @@ private fun CategoryRail(
                     icon = Lucide.Rss,
                     compact = compact
                 ) { onToggleRss() }
+
+                RailEntry.Browser -> RailRow(
+                    label = "Browser",
+                    count = 0,
+                    selected = extraPanel == RailEntry.Browser,
+                    icon = Lucide.Globe,
+                    compact = compact
+                ) { onExtra(RailEntry.Browser) }
 
                 RailEntry.Books -> RailRow(
                     label = "Free books",

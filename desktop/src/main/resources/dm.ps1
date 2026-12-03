@@ -1,4 +1,4 @@
-# Command line for 1 download manager. The app must be running, with
+# Command line for Open Download Manager. The app must be running, with
 # Settings > "Local API and command line" ticked.
 #
 #   .\dm.ps1 add <link> [<link>...]

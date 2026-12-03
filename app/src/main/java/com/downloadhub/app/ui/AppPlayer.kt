@@ -173,7 +173,7 @@ object AppPlayer {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(15_000)
-            .setUserAgent(item.userAgent ?: "Mozilla/5.0 (Linux; Android) 1DM")
+            .setUserAgent(item.userAgent ?: "Mozilla/5.0 (Linux; Android) ODM")
             .setDefaultRequestProperties(listOfNotNull(item.referrer?.let { "Referer" to it }).toMap())
         val address = item.uri.substringBefore('?').lowercase()
         val mediaItem = MediaItem.Builder()

@@ -3,33 +3,9 @@ package com.downloadhub.app.ui.browser
 import android.content.Context
 import com.downloadhub.core.Browsing
 
-data class BrowserPrefs(
-    val searchEngine: String = "DuckDuckGo",
-    val textZoom: Int = 100,
-    val darkPages: Boolean = true,
-    val desktopSite: Boolean = false,
-    val showFrequent: Boolean = true,
-    val showBookmarks: Boolean = true,
-    /** Open the browser in the incognito window every time. */
-    val alwaysIncognito: Boolean = false,
-    val saveHistory: Boolean = true,
-    val suggestFromHistory: Boolean = true,
-    val clearHistoryOnClose: Boolean = false,
-    val blockThirdPartyCookies: Boolean = true,
-    val adBlock: Boolean = true,
-    val popupPolicy: String = "ask",
-    val hideSmallFiles: Boolean = true,
-    /** "best", "1080", "720" or "ask". */
-    val streamQuality: String = "best",
-    val httpsFirst: Boolean = true,
-    val blocklistUrls: String = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
-)
-
-/** A visited or saved page. */
-data class Page(val url: String, val title: String, val at: Long = 0, val visits: Int = 1)
-
-/** One pop-up, redirect or app link that was stopped. */
-data class Blocked(val site: String, val url: String, val kind: String)
+typealias BrowserPrefs = com.downloadhub.core.BrowserPrefs
+typealias Page = com.downloadhub.core.Page
+typealias Blocked = com.downloadhub.core.Blocked
 
 /**
  * The browser's settings and lists, in one SharedPreferences file.

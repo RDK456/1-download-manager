@@ -576,15 +576,17 @@ private fun YouTubeSingleQuality(
         val videos = com.downloadhub.core.offerVideoRows(found.allFormats)
         val audios = com.downloadhub.core.offerAudioRows(found.allFormats)
         val bestAudio = audios.firstOrNull()
+        // A site with only whole files still gives its sound: taken from the smallest one that has it.
+        val sounds = audios.ifEmpty { videos.filter { it.hasAudio }.takeLast(1) }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(
                 selected = !audioOnly,
-                onClick = { audioOnly = false },
+                onClick = { if (audioOnly) chosen = videos.firstOrNull(); audioOnly = false },
                 label = { Text("Video") }
             )
             FilterChip(
                 selected = audioOnly,
-                onClick = { audioOnly = true },
+                onClick = { if (!audioOnly) chosen = sounds.firstOrNull(); audioOnly = true },
                 label = { Text("Audio only") }
             )
         }
@@ -598,18 +600,18 @@ private fun YouTubeSingleQuality(
                 .verticalScroll(rememberScrollState())
         ) {
         if (audioOnly) {
-            if (audios.isEmpty()) {
+            if (sounds.isEmpty()) {
                 Text(
-                    "This video offers no audio-only stream.",
+                    "This video has no sound.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                audios.forEachIndexed { rowIndex, format ->
+                sounds.forEachIndexed { rowIndex, format ->
                     val bytes = format.sizeBytes
                     FormatRow(
                         index = rowIndex,
-                        count = audios.size,
+                        count = sounds.size,
                         title = "${format.qualityLabel} · ${format.ext}",
                         subtitle = buildString {
                             format.totalBitrate?.let { append(it).append(" kbps") }
@@ -637,8 +639,8 @@ private fun YouTubeSingleQuality(
                             append("  ·  ")
                         }
                         append(format.ext)
-                        format.videoCodec?.let { append("  ·  ").append(it.substringBefore('.')) }
-                        append("  ·  needs joining")
+                        format.videoCodec?.takeIf { it != "unknown" }?.let { append("  ·  ").append(it.substringBefore('.')) }
+                        if (format.needsMerge) append("  ·  needs joining")
                     },
                     sizeBytes = total.takeIf { it > 0L },
                     selected = chosen?.formatId == format.formatId,
@@ -664,7 +666,7 @@ private fun YouTubeSingleQuality(
                     // the height, and the tap named the stream.
                     onDownload(
                         pair?.video?.takeIf { it.formatId == selected.formatId } ?: selected,
-                        pair?.audio,
+                        pair?.audio?.takeIf { !selected.hasAudio },
                         false
                     )
                 }

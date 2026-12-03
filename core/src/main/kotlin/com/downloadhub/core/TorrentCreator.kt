@@ -44,7 +44,7 @@ object TorrentCreator {
             // v1 only: libtorrent's default hybrid v1+v2 torrent inserts padding files
             // that older clients show as junk files, and v1 is what every client reads.
             .flags(TorrentBuilder.V1_ONLY)
-            .creator("1 download manager")
+            .creator("Open Download Manager")
             .setPrivate(request.private)
             .listener(object : TorrentBuilder.Listener {
                 override fun accept(filename: String): Boolean = true

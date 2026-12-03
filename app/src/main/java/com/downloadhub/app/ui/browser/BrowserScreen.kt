@@ -288,7 +288,9 @@ internal fun BrowserScreen(browser: BrowserActivity) {
                 }
                 if (tab.url.isEmpty()) StartPage(browser)
                 val shown = tab.found.count { !(prefs.hideSmallFiles && BrowserRules.isSmall(it.kind, it.size)) }
-                FilesPill(tab, shown, shown > 0 && !editing, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) {
+                // A social post plays its video in ways the scan can miss; yt-dlp reads the page.
+                val videoPage = com.downloadhub.core.VideoSites.isVideoPage(tab.url)
+                FilesPill(tab, shown, (shown > 0 || videoPage) && !editing, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) {
                     browser.measure(tab); browser.scan(tab); panel = Panel.FOUND
                 }
             }
@@ -585,11 +587,11 @@ private fun FoundSheet(
 
     val ofKind = tab.found.filter { filter == "all" || it.kind == filter }
     val hidden = if (browser.prefs.hideSmallFiles && !showSmall) ofKind.count { BrowserRules.isSmall(it.kind, it.size) } else 0
-    // Streams and videos first, sharpest first: what people come for.
-    val order = listOf("stream", "video", "audio", "file", "image")
+    // Biggest first; the sharper one wins when the size is the same or unknown.
     val rows = (if (hidden == 0) ofKind else ofKind.filterNot { BrowserRules.isSmall(it.kind, it.size) })
-        .sortedWith(compareBy<FoundFile> { order.indexOf(it.kind).let { i -> if (i < 0) order.size else i } }.thenByDescending { it.height })
-    val hasVideo = tab.found.any { it.kind == "video" || it.kind == "stream" }
+        .sortedWith(compareByDescending<FoundFile> { it.size }.thenByDescending { it.height })
+    val hasVideo = tab.found.any { it.kind == "video" || it.kind == "stream" } ||
+        com.downloadhub.core.VideoSites.isVideoPage(tab.url)
 
     fun toggle(file: FoundFile) {
         if (file.url in picked) picked.remove(file.url)
@@ -665,7 +667,7 @@ private fun FoundSheet(
                         Preview(browser, tab, file, 56.dp)
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(
-                                file.title ?: file.name ?: nameOf(file.url),
+                                file.name ?: Browsing.foundName(file.kind, file.url, file.title, tab.title, file.linked) ?: file.title.takeIf { !file.linked } ?: nameOf(file.url),
                                 maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium
                             )
                             Text(details(file, tab.pageHost), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

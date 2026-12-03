@@ -95,7 +95,10 @@ internal class FoundFile(
     var size by mutableStateOf(0L)
     var asked = false
 
-    /** What the page calls it (link text, alt text); shown, never used as the file name. */
+    /** A plain link on the page: it keeps the file name in its address. */
+    var linked = false
+
+    /** What the page calls it (title, link text, alt text). */
     var title by mutableStateOf<String?>(null)
 
     /** A picture for the row: the image itself, or the video's poster. */
@@ -616,6 +619,7 @@ open class BrowserActivity : ComponentActivity() {
                 }
                 add(tab, FoundFile(url, kind, referer = tab.url).also {
                     it.title = item.optString("n").trim().takeIf { n -> n.isNotEmpty() }?.take(120)
+                    it.linked = item.optString("k") == "link"
                     it.thumb = thumb
                     it.height = item.optInt("h")
                 })
@@ -632,7 +636,7 @@ open class BrowserActivity : ComponentActivity() {
                 BrowserDownload(
                     url = it.url,
                     kind = it.kind,
-                    name = it.name ?: t.title.takeIf { _ -> it.kind == "stream" },
+                    name = it.name ?: Browsing.foundName(it.kind, it.url, it.title, t.title, it.linked),
                     mime = it.mime,
                     cookies = CookieManager.getInstance().getCookie(it.url),
                     referer = it.referer?.takeIf { r -> r.startsWith("http") } ?: t.url.takeIf { u -> u.startsWith("http") }

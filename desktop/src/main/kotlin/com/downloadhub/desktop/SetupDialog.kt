@@ -100,7 +100,7 @@ fun SetupDialog(
         onDismissRequest = onDismiss,
         // Inside the Window, like every dialog here.
         properties = APP_DIALOG_PROPERTIES,
-        title = { Text("1 download manager is ready") },
+        title = { Text("Open Download Manager is ready") },
         text = {
             Column {
                 Text(

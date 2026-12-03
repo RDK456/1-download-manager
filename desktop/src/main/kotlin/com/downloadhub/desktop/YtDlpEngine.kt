@@ -487,7 +487,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
             // a queue row - for ever. Thirty seconds of silence means the network is
             // gone, not slow; yt-dlp retries the fragment from there.
             "--socket-timeout", "30",
-            "-o", File(targetDir, "%(title)s.%(ext)s").absolutePath
+            "-o", File(targetDir, outputName(request.url)).absolutePath
         )
         // Only passed when it exists: yt-dlp treats the path as a directory and
         // fails outright if the file is not there.
@@ -577,7 +577,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
                 explainExtractionFailure(url, reason.ifBlank { "yt-dlp could not read that link" })
             )
         }
-        val all = com.downloadhub.core.parseStreamFormats(result.second)
+        val all = com.downloadhub.core.fillUnknownSizes(com.downloadhub.core.parseStreamFormats(result.second))
         if (all.isEmpty()) {
             return FormatListing(
                 emptyList(), emptyList(), "", 0L,
@@ -636,7 +636,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
             tools.ytDlp.absolutePath,
             "--newline", "--no-warnings", "--no-playlist",
             "--ffmpeg-location", tools.ffmpeg.absolutePath,
-            "-o", File(targetDir, "%(title)s.%(ext)s").absolutePath
+            "-o", File(targetDir, outputName(url)).absolutePath
         )
         args += if (audioOnly) {
             listOf("-x", "--audio-format", choice.video.ext.ifBlank { "m4a" })
@@ -865,9 +865,9 @@ class YtDlpEngine(private val tools: YtDlpTools) {
         if (!reason.contains("not available", ignoreCase = true) &&
             !reason.contains("private", ignoreCase = true)
         ) {
-            return reason
+            return com.downloadhub.core.VideoSites.explain(reason)
         }
-        val id = extractYouTubeId(url) ?: return reason
+        val id = extractYouTubeId(url) ?: return com.downloadhub.core.VideoSites.explain(reason)
         return when (looksPublic ?: videoLooksPublic(id)) {
             true -> "$reason. The video itself looks public, so this is YouTube " +
                 "refusing the extractor rather than a removed video - usually " +
@@ -884,6 +884,10 @@ class YtDlpEngine(private val tools: YtDlpTools) {
      * and two copies of an eleven-character regex in two modules is how they
      * drift apart.
      */
+    /** Social posts share titles ("Video by …"), so their id keeps two of them apart. */
+    private fun outputName(url: String) =
+        if (extractYouTubeId(url) != null) "%(title)s.%(ext)s" else "%(title).150B [%(id)s].%(ext)s"
+
     internal fun extractYouTubeId(url: String): String? =
         com.downloadhub.core.youTubeIdFromUrl(url)
 

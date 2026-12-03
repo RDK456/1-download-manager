@@ -93,7 +93,7 @@ fun AboutScreen(
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "1 download manager",
+                        "Open Download Manager",
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White,
                         fontWeight = FontWeight.Bold
@@ -127,7 +127,7 @@ fun AboutScreen(
 
         AboutCard(title = "About us") {
             Text(
-                "1 download manager is a native Android download manager. It keeps direct " +
+                "Open Download Manager is a native Android download manager. It keeps direct " +
                     "file transfers, YouTube media, and BitTorrent downloads in one persistent " +
                     "queue with pause and resume, category filters, and a folder you choose.",
                 style = MaterialTheme.typography.bodyMedium
@@ -441,7 +441,7 @@ fun UpdateFlowDialog(
                     Text(
                         "Version ${pending.release.version} is signed with a different key than " +
                             "the build you are running, so Android cannot install it over the " +
-                            "current app. Uninstall 1 download manager first, then install the " +
+                            "current app. Uninstall Open Download Manager first, then install the " +
                             "new version."
                     )
                 },

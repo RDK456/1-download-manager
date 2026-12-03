@@ -47,23 +47,23 @@ data class YouTubeFormatListing(
  * downloads that are not videos. A missing size stays null rather than becoming
  * zero - unknown is not empty.
  */
-fun VideoFormat.toStreamFormat(): StreamFormat? {
-    val id = formatId?.takeIf { it.isNotBlank() } ?: return null
-    val video = vcodec?.takeIf { it != "none" }
-    val audio = acodec?.takeIf { it != "none" }
-    if (video == null && audio == null) return null
-    return StreamFormat(
-        formatId = id,
-        ext = ext.orEmpty(),
-        height = height.takeIf { it > 0 },
-        fps = fps.takeIf { it > 0 },
-        videoCodec = video,
-        audioCodec = audio,
-        sizeBytes = fileSize.takeIf { it > 0L } ?: fileSizeApproximate.takeIf { it > 0L },
-        totalBitrate = tbr.takeIf { it > 0 },
-        note = formatNote
+fun VideoFormat.toStreamFormat(durationSec: Long? = null): StreamFormat? =
+    com.downloadhub.core.readStreamFormat(
+        formatId = formatId,
+        ext = ext,
+        width = width,
+        height = height,
+        fps = fps,
+        vcodec = vcodec,
+        acodec = acodec,
+        manifest = !manifestUrl.isNullOrBlank() || ext == "mhtml",
+        size = fileSize,
+        sizeApprox = fileSizeApproximate,
+        kbps = tbr,
+        durationSec = durationSec,
+        note = formatNote,
+        url = url
     )
-}
 
 /** Builds a listing from the extractor's formats: one row per height, best first. */
 fun youTubeFormatListing(all: List<StreamFormat>, title: String): YouTubeFormatListing {
@@ -81,7 +81,7 @@ fun youTubeFormatListing(all: List<StreamFormat>, title: String): YouTubeFormatL
 }
 
 fun failedYouTubeFormats(reason: String): YouTubeFormatListing =
-    YouTubeFormatListing(emptyList(), emptyList(), "", 0L, reason)
+    YouTubeFormatListing(emptyList(), emptyList(), "", 0L, com.downloadhub.core.VideoSites.explain(reason))
 
 /**
  * The video id in a YouTube URL, whatever shape it arrived in.

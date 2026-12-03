@@ -38,6 +38,23 @@ object Browsing {
         }
     }
 
+    /**
+     * The name a found file is listed and saved under: the title the page gives it, so a
+     * video is not "videoplayback.mp4". Null keeps the link's own name, which is the original
+     * one for linked files and for pictures with no alt text.
+     */
+    fun foundName(kind: String, url: String, label: String?, pageTitle: String, linked: Boolean): String? {
+        if (linked || kind == "file") return null
+        val title = label?.takeIf { it.isNotBlank() }
+            ?: pageTitle.takeIf { kind != "image" && it.isNotBlank() } ?: return null
+        val base = LinkParser.sanitizeFileName(title.take(150))
+        if (kind == "stream") return base
+        val ext = url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.', "")
+            .lowercase().takeIf { it in VIDEO + AUDIO + IMAGE }
+            ?: when (kind) { "video" -> "mp4"; "audio" -> "mp3"; else -> "jpg" }
+        return if (base.endsWith(".$ext", true)) base else "$base.$ext"
+    }
+
     /** A short built-in list of ad and tracker domains; a downloaded hosts list adds to it. */
     val BUILT_IN_BLOCKED: Set<String> = setOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
@@ -107,3 +124,32 @@ object BrowserRules {
             .distinctBy { it.first }.take(limit)
     }
 }
+
+/** The browser's settings; the same on the phone and the PC. */
+data class BrowserPrefs(
+    val searchEngine: String = "DuckDuckGo",
+    val textZoom: Int = 100,
+    val darkPages: Boolean = true,
+    val desktopSite: Boolean = false,
+    val showFrequent: Boolean = true,
+    val showBookmarks: Boolean = true,
+    /** Open the browser in the incognito window every time. */
+    val alwaysIncognito: Boolean = false,
+    val saveHistory: Boolean = true,
+    val suggestFromHistory: Boolean = true,
+    val clearHistoryOnClose: Boolean = false,
+    val blockThirdPartyCookies: Boolean = true,
+    val adBlock: Boolean = true,
+    val popupPolicy: String = "ask",
+    val hideSmallFiles: Boolean = true,
+    /** "best", "1080", "720" or "ask". */
+    val streamQuality: String = "best",
+    val httpsFirst: Boolean = true,
+    val blocklistUrls: String = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+)
+
+/** A visited or saved page. */
+data class Page(val url: String, val title: String, val at: Long = 0, val visits: Int = 1)
+
+/** One pop-up, redirect or app link that was stopped. */
+data class Blocked(val site: String, val url: String, val kind: String)

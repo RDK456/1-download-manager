@@ -198,6 +198,9 @@ sealed interface RailEntry {
     /** qBittorrent's RSS reader: feeds and their auto-download rules. */
     data object Rss : RailEntry
 
+    /** The built-in web browser, which lists each page's files to download. */
+    data object Browser : RailEntry
+
     /** Free books: Project Gutenberg, Open Library, the Internet Archive and Wikisource. */
     data object Books : RailEntry
 
@@ -240,6 +243,7 @@ fun sidebarEntries(): List<RailEntry> = buildList {
         // YouTube beside Search: found versus pasted, the two ways new things arrive.
         if (index == 0) add(RailEntry.YouTube)
         if (index == 0) add(RailEntry.Rss)
+        if (index == 0) add(RailEntry.Browser)
     }
     // The places to find something new, under one heading that folds away. Six of them
     // between All Downloads and the states made the rail a long scroll before Downloading.
@@ -284,7 +288,7 @@ fun railCount(entry: RailEntry, items: List<DownloadItem>): Int = when (entry) {
     RailEntry.Search -> 0
     // YouTube holds no downloads either: a pasted playlist is not in the queue yet.
     RailEntry.YouTube -> 0
-    RailEntry.Rss, RailEntry.Books, RailEntry.Movies, RailEntry.Music, RailEntry.Tv, RailEntry.Archive, RailEntry.Player -> 0
+    RailEntry.Rss, RailEntry.Browser, RailEntry.Books, RailEntry.Movies, RailEntry.Music, RailEntry.Tv, RailEntry.Archive, RailEntry.Player -> 0
     is RailEntry.Heading -> 0
 }
 

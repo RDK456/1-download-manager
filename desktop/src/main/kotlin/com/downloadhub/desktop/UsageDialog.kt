@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -26,7 +27,7 @@ internal val usageHistory by lazy { UsageHistory(java.io.File(AppPaths.home, "us
 
 /** Bytes downloaded and top speed, day by day. */
 @Composable
-internal fun UsageDialog(onDismiss: () -> Unit) {
+internal fun UsageDialog(downloads: List<QueuedDownload>, onDismiss: () -> Unit) {
     val today = remember { LocalDate.now().toEpochDay() }
     val month = remember { usageHistory.recent(today, 30) }
     val shown = month.take(14)
@@ -46,6 +47,33 @@ internal fun UsageDialog(onDismiss: () -> Unit) {
                     "Fastest in 30 days: ${formatBytes(month.maxOf { it.peakSpeed })}/s",
                     fontSize = 12.sp, color = AppTheme.Palette.muted, modifier = Modifier.padding(bottom = 8.dp)
                 )
+                // The same lines the phone shows, so the two read alike.
+                val done = downloads.filter { it.status == com.downloadhub.core.DownloadStatus.COMPLETED }
+                val failed = downloads.count { it.status == com.downloadhub.core.DownloadStatus.FAILED }
+                val best = month.maxByOrNull { it.bytes }?.takeIf { it.bytes > 0 }
+                listOfNotNull(
+                    "In the list: ${done.size} finished, $failed failed, ${downloads.size - done.size - failed} unfinished",
+                    done.takeIf { it.isNotEmpty() }?.let { list ->
+                        val total = list.sumOf { maxOf(it.totalBytes, it.bytesDownloaded) }
+                        "Finished files: ${formatBytes(total)}, ${formatBytes(total / list.size)} on average"
+                    },
+                    (done.size + failed).takeIf { it > 0 }?.let { "Success rate: ${done.size * 100 / it}%" },
+                    "Active days this month: ${month.count { it.bytes > 0 }}",
+                    best?.let { "Biggest day: ${LocalDate.ofEpochDay(it.epochDay)} (${formatBytes(it.bytes)})" }
+                ).forEach { Text(it, fontSize = 12.sp) }
+                downloads.groupingBy { it.category }.eachCount().entries.sortedByDescending { it.value }.take(5).forEach { (category, count) ->
+                    Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(category.name.lowercase().replaceFirstChar { it.uppercase() }, fontSize = 11.sp, modifier = Modifier.width(80.dp))
+                        Box(Modifier.weight(1f).height(8.dp)) {
+                            Box(
+                                Modifier.fillMaxHeight().fillMaxWidth(count.toFloat() / downloads.size)
+                                    .background(AppTheme.Palette.muted, RoundedCornerShape(4.dp))
+                            )
+                        }
+                        Text("$count", fontSize = 11.sp, textAlign = TextAlign.End, modifier = Modifier.width(80.dp))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 shown.forEach { day ->
                     Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(LocalDate.ofEpochDay(day.epochDay).toString(), fontSize = 11.sp, modifier = Modifier.width(80.dp))

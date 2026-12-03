@@ -262,8 +262,8 @@ fun main(args: Array<String>) {
             }
             val windowTitle = progressNow?.let { p ->
                 val speed = com.downloadhub.core.DisplayFormat.speed(speedNow)
-                listOfNotNull("${p.percent}%", if (p.paused) "paused" else speed.ifBlank { null }).joinToString(" · ") + " - 1 download manager"
-            } ?: "1 download manager"
+                listOfNotNull("${p.percent}%", if (p.paused) "paused" else speed.ifBlank { null }).joinToString(" · ") + " - ODM"
+            } ?: "Open Download Manager"
 
             // Hold off sleep while anything downloads (StayAwake), and stop asking once idle.
             LaunchedEffect(activeNow > 0) {
@@ -591,11 +591,10 @@ fun main(args: Array<String>) {
                      * list raises the *main* window, not this one, so it comes forward to
                      * be seen.
                      */
-                    if (DesktopBrowserState.open) DesktopBrowserWindow(controller) { DesktopBrowserState.open = false }
                     if (grabLinks.isNotEmpty()) {
                         androidx.compose.ui.window.DialogWindow(
                             onCloseRequest = { grabLinks.clear() },
-                            title = "Link grabber - 1 download manager",
+                            title = "Link grabber - ODM",
                             state = androidx.compose.ui.window.rememberDialogState(size = DpSize(760.dp, 520.dp)),
                             resizable = true
                         ) {
@@ -637,7 +636,7 @@ fun main(args: Array<String>) {
                         if (!pending.isTorrent) {
                             androidx.compose.ui.window.DialogWindow(
                                 onCloseRequest = { pendingAdd = null },
-                                title = "Add Download - 1 download manager",
+                                title = "Add Download - ODM",
                                 state = quickAddState,
                                 resizable = true
                             ) {
@@ -666,9 +665,9 @@ fun main(args: Array<String>) {
                         Window(
                             onCloseRequest = { pendingAdd = null },
                             title = if (pending.isTorrent) {
-                                "Add torrent - 1 download manager"
+                                "Add torrent - ODM"
                             } else {
-                                "Add download - 1 download manager"
+                                "Add download - ODM"
                             },
                             state = preDownloadState,
                             resizable = true

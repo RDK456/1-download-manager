@@ -85,7 +85,7 @@ object BrowserInstall {
             }
             BrowserFamily.GECKO -> {
                 val folder = folderFor("firefox") ?: return@runCatching false
-                val xpi = packXpi(folder, File(folder.parentFile, "1-download-manager.xpi"))
+                val xpi = packXpi(folder, File(folder.parentFile, "ODM.xpi"))
                 // Handed an .xpi, a Firefox-based browser shows its own install prompt.
                 ProcessBuilder(browser.exe.absolutePath, xpi.absolutePath).start()
             }

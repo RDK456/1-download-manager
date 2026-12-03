@@ -147,7 +147,7 @@ class YoutubeDownloader(
             val info = YoutubeDL.getInstance().getInfo(url)
             val title = info.title?.takeIf { it.isNotBlank() }
                 ?: info.fulltitle?.takeIf { it.isNotBlank() }.orEmpty()
-            val all = info.formats.orEmpty().mapNotNull { it.toStreamFormat() }
+            val all = com.downloadhub.core.fillUnknownSizes(com.downloadhub.core.tidyFormats(info.formats.orEmpty().mapNotNull { it.toStreamFormat(info.duration.toLong().takeIf { d -> d > 0 }) }))
             if (all.isEmpty()) {
                 return@withContext failedYouTubeFormats(
                     "No downloadable streams were offered for that link."
@@ -399,7 +399,8 @@ class YoutubeDownloader(
                 request.addOption("--embed-metadata")
                 request.addOption("--embed-thumbnail")
             } else {
-                request.addOption("-f", videoId + (audioId?.let { "+$it" } ?: "+bestaudio"))
+                // The fallback is for a pick that already has sound and no separate audio beside it.
+                request.addOption("-f", audioId?.let { "$videoId+$it" } ?: "$videoId+bestaudio/$videoId")
                 request.addOption("--merge-output-format", "mp4")
                 request.addOption("--embed-metadata")
             }

@@ -18,7 +18,7 @@ function Bad  ($text) { Write-Host "  BAD   $text" -ForegroundColor Red; $script
 function Warn ($text) { Write-Host "  WARN  $text" -ForegroundColor Yellow; $script:warnings.Add($text) }
 
 Say ''
-Say '1 download manager - startup check'
+Say 'Open Download Manager - startup check'
 Say ("   folder: $app")
 Say ''
 
@@ -157,7 +157,7 @@ Say ''
 if ($failures.Count -eq 0) {
     Say 'Nothing is obviously wrong with the package.' -ForegroundColor Green
     Say 'If the app still will not start, your security software is the most likely'
-    Say 'reason. Add your 1 download manager folder to its exclusion list, or ask'
+    Say 'reason. Add your Open Download Manager folder to its exclusion list, or ask'
     Say 'it to allow 1DownloadManager.exe and the files under runtime\bin.'
 } else {
     Say "$($failures.Count) problem(s) found:" -ForegroundColor Red

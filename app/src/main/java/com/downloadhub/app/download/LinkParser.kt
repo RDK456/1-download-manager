@@ -22,6 +22,8 @@ object LinkParser {
         return when {
             normalized.startsWith("magnet:") -> DownloadSource.TORRENT
             isYouTube(normalized) -> DownloadSource.YOUTUBE
+            // Instagram, TikTok, Reddit, X...: a page with a video, read by yt-dlp.
+            com.downloadhub.core.VideoSites.isVideoSite(normalized) -> DownloadSource.YOUTUBE
             normalized.substringBefore('?').endsWith(".torrent", ignoreCase = true) ->
                 DownloadSource.TORRENT
             else -> DownloadSource.HTTP

@@ -1,4 +1,4 @@
-# 1 download manager
+# Open Download Manager (ODM)
 
 **Free, open source, no ads.** One download manager for **Android** and **Windows**: HTTP and FTP links,
 YouTube, torrents and streams in a single queue — with browser extensions for Chrome and Firefox.
@@ -92,13 +92,13 @@ Get the latest version from the [releases page](https://github.com/RDK456/1-down
 
 | Platform | File |
 |---|---|
-| Android | `1-download-manager-<version>.apk` (or the `arm64-v8a` / `x86_64` build for a smaller download) |
-| Windows | `1-download-manager-<version>.msi`, or the `-portable.zip` to run without installing |
-| Chrome / Edge | `1-download-manager-extension-chrome-<version>.zip` |
-| Firefox | `1-download-manager-extension-firefox-<version>.xpi` |
+| Android | `ODM-<version>.apk` (or the `arm64-v8a` / `x86_64` build for a smaller download) |
+| Windows | `ODM-<version>.msi`, or the `-portable.zip` to run without installing |
+| Chrome / Edge | `ODM-extension-chrome-<version>.zip` |
+| Firefox | `ODM-extension-firefox-<version>.xpi` |
 
 The Windows installer needs no administrator rights. For a silent install:
-`msiexec /i 1-download-manager-<version>.msi /qn`
+`msiexec /i ODM-<version>.msi /qn`
 
 ## Build from source
 

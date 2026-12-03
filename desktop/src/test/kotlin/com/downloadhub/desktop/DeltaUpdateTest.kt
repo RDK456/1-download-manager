@@ -49,7 +49,7 @@ class DeltaUpdateTest {
                 {"path": "app/desktop-1.jar", "sha256": "ab", "size": 3},
                 {"path": "runtime/lib/modules", "sha256": "cd", "size": 4}
               ],
-              "delta": {"asset": "1-download-manager-1.5.6-delta.zip", "from": "1.5.5", "paths": ["app/desktop-1.jar"]}
+              "delta": {"asset": "ODM-1.5.6-delta.zip", "from": "1.5.5", "paths": ["app/desktop-1.jar"]}
             }
         """.trimIndent()
         val manifest = DeltaUpdate.parse(json)

@@ -308,7 +308,7 @@ val packageUpdateDelta by tasks.registering {
             .map { it.relativeTo(root).invariantSeparatorsPath to (sha(it) to it.length()) }
             .sortedBy { it.first }
             .toList()
-        val baseName = "1-download-manager-$version"
+        val baseName = "ODM-$version"
         var deltaJson = ""
         if (previous != null && previous.isFile) {
             @Suppress("UNCHECKED_CAST")
@@ -390,8 +390,8 @@ val packageExtension by tasks.registering {
         // name rather than by version, because filtering on the version keeps the
         // stale file from the *same* version.
         val expected = setOf(
-            "1-download-manager-extension-chrome-$extensionVersion.zip",
-            "1-download-manager-extension-firefox-$extensionVersion.xpi"
+            "ODM-extension-chrome-$extensionVersion.zip",
+            "ODM-extension-firefox-$extensionVersion.xpi"
         )
         into.listFiles()?.forEach { stale ->
             if (!expected.contains(stale.name)) stale.delete()
@@ -416,7 +416,7 @@ val packageExtension by tasks.registering {
             // not accept a .zip from "Install Add-on From File", and asking someone
             // to rename the download is asking them to know that.
             val suffix = if (label == "firefox") "xpi" else "zip"
-            val zip = File(into, "1-download-manager-extension-$label-$extensionVersion.$suffix")
+            val zip = File(into, "ODM-extension-$label-$extensionVersion.$suffix")
             zip.delete()
             ZipOutputStream(zip.outputStream().buffered()).use { sink ->
                 staged.walkTopDown().filter { file -> file.isFile }.forEach { file ->
@@ -446,7 +446,7 @@ val packageExtension by tasks.registering {
 tasks.named<Jar>("jar") {
     manifest {
         attributes(
-            "Implementation-Title" to "1 download manager",
+            "Implementation-Title" to "Open Download Manager",
             "Implementation-Version" to appVersion
         )
     }
@@ -724,14 +724,14 @@ compose.desktop {
             // that the embedded Chromium (KCEF) and its HTTP client load, which crashed the app.
             includeAllModules = true
             description = "All-in-one download manager for HTTP, YouTube and torrents"
-            vendor = "1 download manager"
+            vendor = "Open Download Manager"
             windows {
                 menu = true
-                menuGroup = "1 download manager"
+                menuGroup = "Open Download Manager"
                 shortcut = true
                 // Per user: installs without an admin prompt, which is also what lets the
                 // updater run msiexec /qn with nothing on screen. Silent install by hand:
-                //   msiexec /i 1-download-manager-x.y.z.msi /qn
+                //   msiexec /i ODM-x.y.z.msi /qn
                 perUserInstall = true
                 // Without this the exe, the Start Menu entry and the taskbar all get
                 // jpackage's default Java cup. The artwork is the same as the Android
