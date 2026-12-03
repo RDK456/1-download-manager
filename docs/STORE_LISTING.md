@@ -19,7 +19,7 @@ Hands your browser's downloads to the Open Download Manager app on the same comp
   browser downloads the file as usual.
 - Adds a download button to video players.
 - Lists the audio, video and streams a page has loaded.
-- Adds "Download with 1DM" to the right-click menu.
+- Adds "Download with ODM" to the right-click menu.
 - Can be switched off for any site.
 
 The Windows app is required and is free: https://github.com/RDK456/open-download-manager
@@ -36,7 +36,7 @@ Passing downloads and media links from the browser to the user's local download 
 | `downloads` | Sees a download the browser starts, pauses it, and removes it once the app has it. |
 | `downloads.ui` (Chrome) | Hides the browser's download bubble while a download is handed over. |
 | `cookies` | Reads the cookies for the file being sent, so files behind a sign-in still download. |
-| `contextMenus` | The "Download with 1DM" right-click entries. |
+| `contextMenus` | The "Download with ODM" right-click entries. |
 | `webRequest` | Reads response headers to recognise files and media streams. |
 | `webRequestBlocking` (Firefox) | Stops the browser's own copy once the app has accepted the file. |
 | All sites | Downloads and videos can be on any site. |

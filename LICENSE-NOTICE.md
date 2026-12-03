@@ -1,4 +1,4 @@
-DownloadHub includes or links to third-party components under their own licenses.
+Open Download Manager includes or links to third-party components under their own licenses.
 
 - `io.github.junkfood02.youtubedl-android` is GPL-3.0.
 - `org.libtorrent4j` is MIT.
