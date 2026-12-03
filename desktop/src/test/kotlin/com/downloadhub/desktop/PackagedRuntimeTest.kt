@@ -19,9 +19,9 @@ import org.junit.Test
 class PackagedRuntimeTest {
 
     private fun appImage(): File? = listOf(
-        File("build/compose/binaries/main/app/1DownloadManager"),
-        File("../desktop/build/compose/binaries/main/app/1DownloadManager"),
-        File("desktop/build/compose/binaries/main/app/1DownloadManager")
+        File("build/compose/binaries/main/app/Open Download Manager"),
+        File("../desktop/build/compose/binaries/main/app/Open Download Manager"),
+        File("desktop/build/compose/binaries/main/app/Open Download Manager")
     ).firstOrNull { it.isDirectory }
 
     @Test
@@ -79,7 +79,7 @@ class PackagedRuntimeTest {
     fun thePackagedRuntimeIsPresentAndSane() {
         val app = appImage()
         assumeTrue("no packaged app image to inspect", app != null)
-        assertTrue("packaged app has no launcher", File(app, "1DownloadManager.exe").isFile)
+        assertTrue("packaged app has no launcher", File(app, "Open Download Manager.exe").isFile)
         assertTrue("packaged app has no runtime", File(app, "runtime/lib/modules").isFile)
         assertTrue(
             "the packaged app folder is missing",

@@ -128,7 +128,7 @@ class YtDlpTools(private val installDir: File = AppPaths.toolsDir) {
         java.net.URI("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest")
             .toURL().openConnection().apply {
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "1-download-manager")
+                setRequestProperty("User-Agent", "open-download-manager")
                 connectTimeout = 20_000
                 readTimeout = 20_000
             }.getInputStream().bufferedReader().use { reader ->
@@ -903,7 +903,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
             "https://www.youtube.com/oembed?url=" +
                 "https://www.youtube.com/watch?v=$videoId&format=json"
         ).toURL().openConnection().apply {
-            setRequestProperty("User-Agent", "1-download-manager")
+            setRequestProperty("User-Agent", "open-download-manager")
             connectTimeout = 8_000
             readTimeout = 8_000
         } as java.net.HttpURLConnection

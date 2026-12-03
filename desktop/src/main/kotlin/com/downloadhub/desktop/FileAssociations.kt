@@ -26,7 +26,7 @@ import java.io.File
  */
 object FileAssociations {
 
-    const val LAUNCHER_NAME = "1DownloadManager.exe"
+    const val LAUNCHER_NAME = "Open Download Manager.exe"
 
     /** The scheme browsers hand over for a magnet, and the one the app claims. */
     const val MAGNET_SCHEME = "magnet"
@@ -80,11 +80,14 @@ object FileAssociations {
         val launcher = exe?.takeIf { it.isFile } ?: return false
         if (isRegistered(launcher)) return true
 
+        // The launcher's old name, left behind by the rename; it would linger in "Open with".
+        regDelete("$CLASSES\\Applications\\1DownloadManager.exe")
+
         val command = expectedCommand(launcher)
         val icon = "\"${launcher.absolutePath}\",0"
 
         // The protocol itself.
-        regSet("$CLASSES\\$MAGNET_SCHEME", null, "URL:1DownloadManager")
+        regSet("$CLASSES\\$MAGNET_SCHEME", null, "URL:Open Download Manager")
         // Windows only treats a scheme as a protocol when this value is present and empty.
         regSet("$CLASSES\\$MAGNET_SCHEME", "URL Protocol", "")
         regSet("$CLASSES\\$MAGNET_SCHEME\\DefaultIcon", null, icon)
@@ -92,7 +95,7 @@ object FileAssociations {
 
         // The app's own scheme. Its argument is ignored at startup: opening it only starts
         // the app (or leaves the running copy be), so a web page can queue nothing with it.
-        regSet("$CLASSES\\$WAKE_SCHEME", null, "URL:1DownloadManager")
+        regSet("$CLASSES\\$WAKE_SCHEME", null, "URL:Open Download Manager")
         regSet("$CLASSES\\$WAKE_SCHEME", "URL Protocol", "")
         regSet("$CLASSES\\$WAKE_SCHEME\\DefaultIcon", null, icon)
         regSet("$CLASSES\\$WAKE_SCHEME\\shell\\open\\command", null, command)

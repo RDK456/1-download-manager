@@ -26,4 +26,4 @@ The extension does not load or run remote code. All its code is in the package.
 
 ## Contact
 
-Open an issue at https://github.com/RDK456/1-download-manager/issues
+Open an issue at https://github.com/RDK456/open-download-manager/issues

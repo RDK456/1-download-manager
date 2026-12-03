@@ -18,7 +18,7 @@ import java.io.File
 class FileAssociationsTest {
 
     private val probeKey = "HKCU\\Software\\Classes\\1DownloadManagerTestProbe"
-    private val probeFile = File("C:\\Program Files\\1DownloadManager Test\\1DownloadManager.exe")
+    private val probeFile = File("C:\\Program Files\\1DownloadManager Test\\Open Download Manager.exe")
 
     private fun clean() {
         ProcessBuilder("reg.exe", "delete", probeKey, "/f")

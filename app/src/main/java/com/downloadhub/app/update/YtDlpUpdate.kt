@@ -14,7 +14,7 @@ import org.json.JSONObject
  */
 class YtDlpUpdateChecker(
     private val endpoint: String = YTDLP_STABLE_RELEASES,
-    private val userAgent: String = "1-download-manager/yt-dlp-check"
+    private val userAgent: String = "open-download-manager/yt-dlp-check"
 ) {
     /** Newest stable yt-dlp version, or null when it cannot be determined. */
     suspend fun latestStableVersion(): String? = withContext(Dispatchers.IO) {

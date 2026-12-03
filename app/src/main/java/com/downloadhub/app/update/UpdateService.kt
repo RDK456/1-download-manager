@@ -120,7 +120,7 @@ class UpdateService : Service() {
             readTimeout = READ_TIMEOUT_MILLIS
             instanceFollowRedirects = true
             setRequestProperty("Accept", APK_MIME_TYPE)
-            setRequestProperty("User-Agent", "1-download-manager")
+            setRequestProperty("User-Agent", "open-download-manager")
         }
         try {
             val status = connection.responseCode
@@ -276,7 +276,7 @@ class UpdateService : Service() {
         val power = getSystemService(android.os.PowerManager::class.java) ?: return
         wakeLock = power.newWakeLock(
             android.os.PowerManager.PARTIAL_WAKE_LOCK,
-            "1-download-manager:update"
+            "open-download-manager:update"
         ).apply {
             setReferenceCounted(false)
             // Bounded so a wedged transfer cannot hold the CPU indefinitely.

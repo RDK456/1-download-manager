@@ -125,7 +125,7 @@ sealed interface UpdateCheck {
  */
 class DesktopUpdateChecker(
     private val endpoint: String = "https://api.github.com/repos/$REPOSITORY/releases",
-    private val userAgent: String = "1-download-manager/$APP_VERSION (Windows)"
+    private val userAgent: String = "open-download-manager/$APP_VERSION (Windows)"
 ) {
     /**
      * The newest published release, newest first.
@@ -177,7 +177,7 @@ class DesktopUpdateChecker(
             .maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
 
     companion object {
-        const val REPOSITORY = "RDK456/1-download-manager"
+        const val REPOSITORY = "RDK456/open-download-manager"
         private const val PAGE_SIZE = 30
         private const val CONNECT_TIMEOUT_MILLIS = 10_000
         private const val READ_TIMEOUT_MILLIS = 10_000
@@ -231,14 +231,14 @@ class UpdateInstaller(private val directory: File = AppPaths.updateDir) {
     suspend fun download(
         url: String,
         onProgress: (Int, Long, Long) -> Unit,
-        fileName: String = "1DownloadManager-setup.msi"
+        fileName: String = "ODM-setup.msi"
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
             if (!directory.isDirectory) directory.mkdirs()
             // Named for what is being fetched, so a zip and an installer downloaded to
             // the same folder are not indistinguishable.
             val safeName = fileName.substringAfterLast('/').substringAfterLast('\\')
-                .ifBlank { "1DownloadManager-setup.msi" }
+                .ifBlank { "ODM-setup.msi" }
             val target = File(directory, safeName)
             val part = File(directory, "$safeName.part")
             part.delete()
@@ -249,7 +249,7 @@ class UpdateInstaller(private val directory: File = AppPaths.updateDir) {
                 readTimeout = 60_000
                 instanceFollowRedirects = true
                 setRequestProperty("Accept", "application/octet-stream")
-                setRequestProperty("User-Agent", "1-download-manager")
+                setRequestProperty("User-Agent", "open-download-manager")
             }
             try {
                 if (connection.responseCode !in 200..299) {
@@ -381,7 +381,7 @@ class UpdateInstaller(private val directory: File = AppPaths.updateDir) {
  */
 object PortableBuild {
 
-    const val LAUNCHER_NAME = "1DownloadManager.exe"
+    const val LAUNCHER_NAME = "Open Download Manager.exe"
 
     /**
      * Unpacks [zip] into [into] and returns its launcher.

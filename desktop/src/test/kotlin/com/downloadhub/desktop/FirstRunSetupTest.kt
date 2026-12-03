@@ -26,13 +26,13 @@ class FirstRunSetupTest {
     ).firstOrNull { it.isDirectory }
 
     private fun desktopJar(): File? = buildDir()
-        ?.resolve("compose/binaries/main/app/1DownloadManager/app")
+        ?.resolve("compose/binaries/main/app/Open Download Manager/app")
         ?.listFiles { f -> f.name.startsWith("desktop-") && f.name.endsWith(".jar") }
         ?.firstOrNull()
 
     /** yt-dlp and ffmpeg, in a jar of their own so that updates leave them out. */
     private fun toolsJar(): File? = buildDir()
-        ?.resolve("compose/binaries/main/app/1DownloadManager/app")
+        ?.resolve("compose/binaries/main/app/Open Download Manager/app")
         ?.listFiles { f -> f.name.startsWith("bundled-tools") && f.name.endsWith(".jar") }
         ?.firstOrNull()
 

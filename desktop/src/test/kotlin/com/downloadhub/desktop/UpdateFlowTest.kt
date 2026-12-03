@@ -208,7 +208,7 @@ class UpdateFlowTest {
         val root = createTempDir("dlm-unpack")
         val zip = File(root, "portable.zip")
         ZipOutputStream(zip.outputStream()).use { out ->
-            out.putNextEntry(ZipEntry("1DownloadManager/1DownloadManager.exe"))
+            out.putNextEntry(ZipEntry("1DownloadManager/Open Download Manager.exe"))
             out.write(ByteArray(64) { 0x4D })
             out.closeEntry()
             out.putNextEntry(ZipEntry("1DownloadManager/app/1DownloadManager.jar"))
@@ -219,7 +219,7 @@ class UpdateFlowTest {
         val target = File(root, "next")
         val launcher = PortableBuild.extract(zip, target).getOrThrow()
         assertTrue("the launcher was not found", launcher.isFile)
-        assertEquals("1DownloadManager.exe", launcher.name)
+        assertEquals("Open Download Manager.exe", launcher.name)
         // The archive may wrap everything in a top-level folder, so the layout inside
         // it has to survive rather than everything being flattened.
         assertTrue(
@@ -246,7 +246,7 @@ class UpdateFlowTest {
         assertTrue("an archive with no launcher must fail loudly", result.isFailure)
         assertTrue(
             "and say why: ${result.exceptionOrNull()?.message}",
-            result.exceptionOrNull()?.message?.contains("1DownloadManager.exe") == true
+            result.exceptionOrNull()?.message?.contains("Open Download Manager.exe") == true
         )
         root.deleteRecursively()
     }

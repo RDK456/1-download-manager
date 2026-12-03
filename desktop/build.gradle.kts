@@ -128,7 +128,7 @@ val fetchYtDlp by tasks.registering {
             .openConnection()
             .apply {
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "1-download-manager-build")
+                setRequestProperty("User-Agent", "open-download-manager-build")
                 connectTimeout = 20_000
                 readTimeout = 20_000
             }
@@ -283,13 +283,13 @@ dependencies { runtimeOnly(files(bundledToolsJar)) }
 val packageUpdateDelta by tasks.registering {
     description = "Lists the app's files and zips the ones changed since the previous release."
     group = "distribution"
-    val image = layout.buildDirectory.dir("compose/binaries/main/app/1DownloadManager")
+    val image = layout.buildDirectory.dir("compose/binaries/main/app/Open Download Manager")
     val outDir = layout.buildDirectory.dir("update")
     val version = appVersion
     val previous = (project.findProperty("previousUpdateManifest") as String?)?.takeIf { it.isNotBlank() }?.let(::File)
     doLast {
         val root = image.get().asFile
-        check(File(root, "1DownloadManager.exe").isFile) { "No app image at $root: run createDistributable first" }
+        check(File(root, "Open Download Manager.exe").isFile) { "No app image at $root: run createDistributable first" }
         val out = outDir.get().asFile.apply { deleteRecursively(); mkdirs() }
         val sha = { file: File ->
             val digest = MessageDigest.getInstance("SHA-256")
@@ -310,7 +310,8 @@ val packageUpdateDelta by tasks.registering {
             .toList()
         val baseName = "ODM-$version"
         var deltaJson = ""
-        if (previous != null && previous.isFile) {
+        // No delta across a launcher rename: it would leave the old folder and Start menu entry.
+        if (previous != null && previous.isFile && previous.readText().contains("\"Open Download Manager.exe\"")) {
             @Suppress("UNCHECKED_CAST")
             val parsed = groovy.json.JsonSlurper().parse(previous) as Map<String, Any?>
             @Suppress("UNCHECKED_CAST")
@@ -464,7 +465,7 @@ tasks.named<Jar>("jar") {
 // Resolved to plain Files here because `layout` is not in scope on a bare Task
 // receiver, and reaching for it inside doLast does not compile. The paths are known
 // at configuration time; only their contents change between runs.
-val packagedAppImage = file("build/compose/binaries/main/app/1DownloadManager")
+val packagedAppImage = file("build/compose/binaries/main/app/Open Download Manager")
 val packagedRuntimeBin = File(packagedAppImage, "runtime/bin")
 val troubleshootSource = file("dist-tools")
 
@@ -505,7 +506,7 @@ val prepareDistributable by tasks.registering {
         //
         // java.exe is 50 KB and the module image and the other runtime libraries are
         // already in the image. Adding java.exe back gives the package a second way in
-        // that reports the actual error, and that is what Start 1DownloadManager.bat
+        // that reports the actual error, and that is what Start Open Download Manager.bat
         // uses. Verified by launching the packaged app through it: same window, same
         // behaviour.
         //
@@ -693,10 +694,9 @@ val packageZip by tasks.registering(Zip::class) {
     // time: a Compose distribution task does not exist yet this early, and naming it
     // eagerly fails the whole build with "cannot reference task by name".
     dependsOn("createDistributable", "prepareDistributable")
-    from(layout.buildDirectory.dir("compose/binaries/main/app/1DownloadManager"))
-    // The folder is already named 1DownloadManager; wrapping it again produced
-    // 1DownloadManager/1DownloadManager/.
-    archiveFileName.set("1DownloadManager-$appVersion-portable.zip")
+    from(layout.buildDirectory.dir("compose/binaries/main/app/Open Download Manager"))
+    // The app folder is not wrapped again; doing so once nested it inside itself.
+    archiveFileName.set("ODM-$appVersion-portable.zip")
     isPreserveFileTimestamps = false
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
@@ -718,7 +718,7 @@ compose.desktop {
             // Msi is the installer; the portable zip above is the fallback for
             // machines where an installer cannot run at all.
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "1DownloadManager"
+            packageName = "Open Download Manager"
             packageVersion = appVersion
             // The trimmed runtime lacks java.net.http, java.naming, jdk.unsupported and others
             // that the embedded Chromium (KCEF) and its HTTP client load, which crashed the app.

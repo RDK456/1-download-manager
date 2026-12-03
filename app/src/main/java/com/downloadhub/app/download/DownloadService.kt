@@ -884,7 +884,7 @@ class DownloadService : Service() {
         private const val RETRY_DELAY_MILLIS = 3_000L
         /** How often speed and session settings are re-checked, for scheduled alternative limits. */
         private const val SETTINGS_TICK_MILLIS = 60_000L
-        private const val WAKE_LOCK_TAG = "1-download-manager:downloads"
+        private const val WAKE_LOCK_TAG = "open-download-manager:downloads"
         private const val WAKE_LOCK_TIMEOUT_MILLIS = 3L * 60L * 60L * 1000L
         private const val TAG = "DownloadService"
 

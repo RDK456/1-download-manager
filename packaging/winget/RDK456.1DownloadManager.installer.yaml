@@ -6,7 +6,7 @@ Scope: user
 UpgradeBehavior: install
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/RDK456/1-download-manager/releases/download/v2.2.26/1-download-manager-2.2.26.msi
+  InstallerUrl: https://github.com/RDK456/open-download-manager/releases/download/v2.2.26/1-download-manager-2.2.26.msi
   InstallerSha256: 93B6A05533D3B1A3BA4C1D4C1AEC6C6629D9CCEFC4F7D5C93280C78676BF8BC7
 ManifestType: installer
 ManifestVersion: 1.6.0

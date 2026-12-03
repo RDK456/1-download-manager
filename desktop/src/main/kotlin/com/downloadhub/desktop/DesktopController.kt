@@ -582,7 +582,7 @@ class DesktopController(
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         connection.instanceFollowRedirects = true
-        connection.setRequestProperty("User-Agent", "1-download-manager/$APP_VERSION")
+        connection.setRequestProperty("User-Agent", "open-download-manager/$APP_VERSION")
         try {
             if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
             return connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }

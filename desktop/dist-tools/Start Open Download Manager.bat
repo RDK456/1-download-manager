@@ -2,7 +2,7 @@
 rem -----------------------------------------------------------------------
 rem Starts Open Download Manager without the packaged launcher.
 rem
-rem Use this when 1DownloadManager.exe says "Failed to launch JVM".
+rem Use this when Open Download Manager.exe says "Failed to launch JVM".
 rem
 rem The launcher stub loads jvm.dll directly and, when that fails for any
 rem reason, its only possible message is that one line. Running the JVM
@@ -28,8 +28,8 @@ if not exist "%JAVA%" (
     pause
     exit /b 1
 )
-if not exist "%APPDIR%\1DownloadManager.cfg" (
-    echo Could not find "%APPDIR%\1DownloadManager.cfg".
+if not exist "%APPDIR%\Open Download Manager.cfg" (
+    echo Could not find "%APPDIR%\Open Download Manager.cfg".
     echo.
     echo The folder is incomplete. Extract the whole zip again.
     pause

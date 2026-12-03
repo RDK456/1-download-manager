@@ -19,7 +19,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$root = Join-Path (Split-Path -Parent $PSScriptRoot) 'desktop\build\compose\binaries\main\app\1DownloadManager'
+$root = Join-Path (Split-Path -Parent $PSScriptRoot) 'desktop\build\compose\binaries\main\app\Open Download Manager'
 $app = Join-Path $root 'app'
 $java = Join-Path $root 'runtime\bin\java.exe'
 if (-not (Test-Path $java)) { throw "No built app at $root. Run :desktop:createDistributable :desktop:prepareDistributable first." }
@@ -31,7 +31,7 @@ New-Item -ItemType Directory -Force $data | Out-Null
 
 # The packaged launcher's own classpath and options, run by plain java.exe: the .exe
 # would use the real profile.
-$cfg = Get-Content (Join-Path $app '1DownloadManager.cfg')
+$cfg = Get-Content (Join-Path $app 'Open Download Manager.cfg')
 $classpath = ($cfg | Where-Object { $_ -like 'app.classpath=*' } | ForEach-Object { $_.Substring(14).Replace('$APPDIR', $app) }) -join ';'
 $options = @($cfg | Where-Object { $_ -like 'java-options=*' } | ForEach-Object { $_.Substring(13).Replace('$APPDIR', $app) })
 $launch = @("-Duser.home=$profileDir") + $options + @('-cp', $classpath, 'com.downloadhub.desktop.MainKt')

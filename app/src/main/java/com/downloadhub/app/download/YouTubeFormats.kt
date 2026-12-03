@@ -112,7 +112,7 @@ fun youTubeVideoLooksPublic(videoId: String): Boolean? = runCatching {
         "https://www.youtube.com/oembed?url=" +
             "https://www.youtube.com/watch?v=$videoId&format=json"
     ).openConnection().apply {
-        setRequestProperty("User-Agent", "1-download-manager")
+        setRequestProperty("User-Agent", "open-download-manager")
         connectTimeout = 8_000
         readTimeout = 8_000
     } as java.net.HttpURLConnection

@@ -41,11 +41,11 @@ if ($app.Length -gt 180) {
 # --- is the package complete? ------------------------------------------------
 Say ''
 Say 'Package'
-$exe = Join-Path $app '1DownloadManager.exe'
-if (Test-Path $exe) { Good '1DownloadManager.exe' } else { Bad '1DownloadManager.exe is missing' }
+$exe = Join-Path $app 'Open Download Manager.exe'
+if (Test-Path $exe) { Good 'Open Download Manager.exe' } else { Bad 'Open Download Manager.exe is missing' }
 
-$cfg = Join-Path $app 'app\1DownloadManager.cfg'
-if (Test-Path $cfg) { Good 'app\1DownloadManager.cfg' } else { Bad 'app\1DownloadManager.cfg is missing - the zip did not extract fully' }
+$cfg = Join-Path $app 'app\Open Download Manager.cfg'
+if (Test-Path $cfg) { Good 'app\Open Download Manager.cfg' } else { Bad 'app\Open Download Manager.cfg is missing - the zip did not extract fully' }
 
 $release = Join-Path $app 'runtime\release'
 if (Test-Path $release) { Good 'runtime\release' } else { Bad 'runtime\release is missing - the zip did not extract fully' }
@@ -94,7 +94,7 @@ Say 'Starting the app'
 # nothing more it can say, so fall back to java.exe: the same JVM, started by hand,
 # which prints the real error - a missing DLL, a denied path, a blocked file.
 $javaExe = Join-Path $bin 'java.exe'
-$fallback = Join-Path $app 'Start 1DownloadManager.bat'
+$fallback = Join-Path $app 'Start Open Download Manager.bat'
 
 $launcherOk = $false
 $proc = Start-Process -FilePath $exe -PassThru -ErrorAction SilentlyContinue
@@ -106,7 +106,7 @@ if (-not $proc) {
         $launcherOk = $true
         Good 'the launcher started; if no window appeared, the problem is in the app, not the runtime'
     } else {
-        Bad '1DownloadManager.exe exited immediately - the JVM never started'
+        Bad 'Open Download Manager.exe exited immediately - the JVM never started'
     }
 }
 
@@ -116,7 +116,7 @@ if (-not $launcherOk) {
     if (-not (Test-Path $javaExe)) {
         Bad 'runtime\bin\java.exe is missing, so the real error cannot be read. Re-download this version.'
     } else {
-        # Deliberately not Start 1DownloadManager.bat: it pauses on exit, which would
+        # Deliberately not Start Open Download Manager.bat: it pauses on exit, which would
         # hang a double-clicked window with no way past it. The same command is run
         # here and its output captured instead.
         $appDir = Join-Path $app 'app'
@@ -138,7 +138,7 @@ if (-not $launcherOk) {
             Good ('the JVM itself starts: ' + ($version -split "`n" | Select-Object -First 1).Trim())
             Say ''
             Say 'The runtime is fine, so the launcher stub is the problem. Start the app with:'
-            Say '    Start 1DownloadManager.bat'
+            Say '    Start Open Download Manager.bat'
             Say 'in this folder. It bypasses the stub and prints the real error if there is one.'
         } else {
             Bad 'the JVM will not start even when run directly. This is the actual error:'
@@ -147,7 +147,7 @@ if (-not $launcherOk) {
             }
             Say ''
             Say 'That message is what your security software is blocking. Exclude this'
-            Say 'folder, or allow 1DownloadManager.exe and everything under runtime\bin.'
+            Say 'folder, or allow Open Download Manager.exe and everything under runtime\bin.'
         }
     }
 }
@@ -158,7 +158,7 @@ if ($failures.Count -eq 0) {
     Say 'Nothing is obviously wrong with the package.' -ForegroundColor Green
     Say 'If the app still will not start, your security software is the most likely'
     Say 'reason. Add your Open Download Manager folder to its exclusion list, or ask'
-    Say 'it to allow 1DownloadManager.exe and the files under runtime\bin.'
+    Say 'it to allow Open Download Manager.exe and the files under runtime\bin.'
 } else {
     Say "$($failures.Count) problem(s) found:" -ForegroundColor Red
     $failures | ForEach-Object { Say "  - $_" }

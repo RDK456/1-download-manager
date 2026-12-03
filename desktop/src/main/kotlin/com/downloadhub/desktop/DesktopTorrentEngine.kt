@@ -467,7 +467,7 @@ class DesktopTorrentEngine(
                 connectTimeout = 20_000
                 readTimeout = 30_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "1-download-manager")
+                setRequestProperty("User-Agent", "open-download-manager")
             }
             try {
                 if (connection.responseCode !in 200..299) return@runCatching null

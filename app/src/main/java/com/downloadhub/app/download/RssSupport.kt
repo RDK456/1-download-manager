@@ -86,7 +86,7 @@ object RssSync {
         val connection = (proxy?.let { target.openConnection(it) } ?: target.openConnection()) as HttpURLConnection
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
-        connection.setRequestProperty("User-Agent", "1-download-manager")
+        connection.setRequestProperty("User-Agent", "open-download-manager")
         try {
             if (connection.responseCode !in 200..299) error("HTTP ${connection.responseCode}")
             return connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }

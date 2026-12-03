@@ -55,7 +55,7 @@ object HttpProbe {
             connection.instanceFollowRedirects = true
             connection.connectTimeout = 15_000
             connection.readTimeout = 15_000
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 1-download-manager")
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0 open-download-manager")
             connection.setRequestProperty("Range", "bytes=0-0")
             headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             val code = connection.responseCode

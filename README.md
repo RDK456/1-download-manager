@@ -3,7 +3,7 @@
 **Free, open source, no ads.** One download manager for **Android** and **Windows**: HTTP and FTP links,
 YouTube, torrents and streams in a single queue — with browser extensions for Chrome and Firefox.
 
-[**Download the latest release**](https://github.com/RDK456/1-download-manager/releases/latest) ·
+[**Download the latest release**](https://github.com/RDK456/open-download-manager/releases/latest) ·
 [Features](#features) · [Install](#install)
 
 <img src="docs/screenshots/desktop.png" alt="Windows app" width="820">
@@ -88,7 +88,7 @@ remove. It is off by default, listens on this computer only and refuses requests
 
 ## Install
 
-Get the latest version from the [releases page](https://github.com/RDK456/1-download-manager/releases/latest):
+Get the latest version from the [releases page](https://github.com/RDK456/open-download-manager/releases/latest):
 
 | Platform | File |
 |---|---|

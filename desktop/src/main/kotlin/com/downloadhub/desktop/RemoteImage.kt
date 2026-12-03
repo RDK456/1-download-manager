@@ -39,7 +39,7 @@ object RemoteImages {
                     connectTimeout = 10_000
                     readTimeout = 15_000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Mozilla/5.0 1-download-manager")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 open-download-manager")
                 }
                 try {
                     if (connection.responseCode !in 200..299) return@runCatching null

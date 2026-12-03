@@ -25,7 +25,7 @@ class AppUpdateTest {
             tag = "v1.2.0",
             name = "Open Download Manager v1.2.0",
             notes = "notes",
-            pageUrl = "https://github.com/RDK456/1-download-manager/releases/tag/v1.2.0",
+            pageUrl = "https://github.com/RDK456/open-download-manager/releases/tag/v1.2.0",
             publishedAt = "2026-09-26T00:00:00Z",
             assets = emptyList()
         )
@@ -84,13 +84,13 @@ class AppUpdateTest {
               "tag_name": "v1.3.0",
               "name": "Open Download Manager v1.3.0",
               "body": "Added breadcrumbs",
-              "html_url": "https://github.com/RDK456/1-download-manager/releases/tag/v1.3.0",
+              "html_url": "https://github.com/RDK456/open-download-manager/releases/tag/v1.3.0",
               "published_at": "2026-09-26T10:00:00Z",
               "prerelease": false,
               "assets": [
                 {
                   "name": "DownloadHub-debug.apk",
-                  "browser_download_url": "https://github.com/RDK456/1-download-manager/releases/download/v1.3.0/DownloadHub-debug.apk",
+                  "browser_download_url": "https://github.com/RDK456/open-download-manager/releases/download/v1.3.0/DownloadHub-debug.apk",
                   "size": 140113422,
                   "content_type": "application/vnd.android.package-archive"
                 }

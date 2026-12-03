@@ -129,7 +129,14 @@ fun main(args: Array<String>) {
     // Full speed while minimized or in the tray: Windows otherwise throttles a window-less process.
     PowerThrottling.optOut()
     // Keeps a "Start with Windows" entry pointing at this copy after an update or a move.
-    Thread { runCatching { AutoStart.refresh() } }.apply { isDaemon = true }.start()
+    // Wake tasks store the exe's path too, so they are written again for the same reason.
+    Thread {
+        runCatching {
+            AutoStart.refresh()
+            val queues = controller.settings.value.queuesOrDefault
+            if (FileAssociations.launcherExe() != null && queues.any { it.scheduleEnabled && it.wake }) WakeSchedule.sync(queues)
+        }
+    }.apply { isDaemon = true }.start()
 
     val quiet = (atSignIn || controller.settings.value.startMinimised) && !shouldShowSetup(controller.settings.value)
     if (quiet) {

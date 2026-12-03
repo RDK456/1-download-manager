@@ -17,7 +17,7 @@ import java.io.File
 class PackagedRuntimeStubsTest {
 
     private fun runtimeBin(): File? =
-        File("build/compose/binaries/main/app/1DownloadManager/runtime/bin")
+        File("build/compose/binaries/main/app/Open Download Manager/runtime/bin")
             .takeIf { it.isDirectory }
 
     /**
@@ -240,9 +240,9 @@ class PackagedRuntimeStubsTest {
      */
     @Test
     fun theStartupCheckShipsBesideTheLauncher() {
-        val app = File("build/compose/binaries/main/app/1DownloadManager")
+        val app = File("build/compose/binaries/main/app/Open Download Manager")
         if (!app.isDirectory) return
-        listOf("Troubleshoot.bat", "Troubleshoot.ps1", "Start 1DownloadManager.bat")
+        listOf("Troubleshoot.bat", "Troubleshoot.ps1", "Start Open Download Manager.bat")
             .forEach { name ->
                 val f = File(app, name)
                 assertTrue("$name is not shipped next to the launcher", f.isFile)

@@ -90,7 +90,7 @@ class TempDirectoryIndependenceTest {
             task.contains("java.exe")
         )
 
-        val bat = File("dist-tools/Start 1DownloadManager.bat")
+        val bat = File("dist-tools/Start Open Download Manager.bat")
         assertTrue("the fallback launcher is missing", bat.isFile)
         val text = bat.readText()
         assertTrue(
@@ -130,7 +130,7 @@ class TempDirectoryIndependenceTest {
         val text = File("dist-tools/Troubleshoot.ps1").readText()
         listOf(
             "Asking the JVM directly",       // the section that gets the real message
-            "Start 1DownloadManager.bat",    // what to do when the stub is the problem
+            "Start Open Download Manager.bat",    // what to do when the stub is the problem
             "security software is blocking", // the actual cause, named
             "jvm.dll",
             "java.exe"

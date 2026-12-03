@@ -32,8 +32,8 @@ android {
 
         // Single source of truth for the About page and the in-app updater.
         buildConfigField("String", "GITHUB_OWNER", "\"RDK456\"")
-        buildConfigField("String", "GITHUB_REPO", "\"1-download-manager\"")
-        buildConfigField("String", "GITHUB_URL", "\"https://github.com/RDK456/1-download-manager\"")
+        buildConfigField("String", "GITHUB_REPO", "\"open-download-manager\"")
+        buildConfigField("String", "GITHUB_URL", "\"https://github.com/RDK456/open-download-manager\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

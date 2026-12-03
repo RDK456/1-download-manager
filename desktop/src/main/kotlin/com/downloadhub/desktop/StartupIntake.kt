@@ -105,8 +105,8 @@ fun magnetDisplayName(magnet: String): String? =
 private fun isLauncherSwitch(argument: String): Boolean =
     argument.startsWith('-') ||
         // The app's own path, which is argv[0] on some launch paths.
-        argument.equals("1DownloadManager.exe", ignoreCase = true) ||
-        argument.endsWith("${File.separator}1DownloadManager.exe", ignoreCase = true)
+        argument.equals("Open Download Manager.exe", ignoreCase = true) ||
+        argument.endsWith("${File.separator}Open Download Manager.exe", ignoreCase = true)
 
 /** Everything in a command line that should end up in the queue, in order. */
 fun startupTargets(

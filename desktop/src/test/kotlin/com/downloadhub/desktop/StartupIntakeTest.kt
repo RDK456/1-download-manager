@@ -124,9 +124,9 @@ class StartupIntakeTest {
 
     @Test
     fun theAppsOwnPathIsIgnored() {
-        assertTrue(startupTargets(arrayOf("1DownloadManager.exe"), pretendFileExists()).isEmpty())
+        assertTrue(startupTargets(arrayOf("Open Download Manager.exe"), pretendFileExists()).isEmpty())
         assertTrue(
-            startupTargets(arrayOf("C:\\Program Files\\1DownloadManager\\1DownloadManager.exe"), pretendFileExists())
+            startupTargets(arrayOf("C:\\Program Files\\1DownloadManager\\Open Download Manager.exe"), pretendFileExists())
                 .isEmpty()
         )
     }

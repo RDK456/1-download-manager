@@ -94,7 +94,7 @@ function Compare-VersionNumbers([string]$a, [string]$b) {
 Set-StrictMode -Version Latest
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-$Repository = 'RDK456/1-download-manager'
+$Repository = 'RDK456/open-download-manager'
 $GradleFile = Join-Path $RepoRoot 'app\build.gradle.kts'
 $DebugApkBuilt = Join-Path $RepoRoot 'app\build\outputs\apk\debug\app-universal-debug.apk'
 $ReleaseApkBuilt = Join-Path $RepoRoot 'app\build\outputs\apk\release\app-universal-release.apk'

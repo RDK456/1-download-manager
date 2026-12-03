@@ -13,7 +13,7 @@ import org.json.JSONObject
  */
 class AppUpdateChecker(
     private val repoSlug: String = "${BuildConfig.GITHUB_OWNER}/${BuildConfig.GITHUB_REPO}",
-    private val userAgent: String = "1-download-manager/${BuildConfig.VERSION_NAME}"
+    private val userAgent: String = "open-download-manager/${BuildConfig.VERSION_NAME}"
 ) {
     suspend fun latestRelease(): ReleaseInfo = withContext(Dispatchers.IO) { fetchLatest() }
 
