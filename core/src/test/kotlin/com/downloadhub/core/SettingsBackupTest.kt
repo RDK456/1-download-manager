@@ -18,6 +18,15 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun indexerKeysStayOutAndComeBackFromThisInstall() {
+        val mine = "J | http://h/api?apikey=SECRET1&x=1\nP | http://p/api | SECRET2"
+        val saved = SettingsBackup.stripIndexerKeys(mine)
+        assertEquals("J | http://h/api?x=1\nP | http://p/api", saved)
+        assertEquals(mine, SettingsBackup.restoreIndexerKeys(saved, mine))
+        assertEquals(saved, SettingsBackup.restoreIndexerKeys(saved, ""))
+    }
+
+    @Test
     fun refusesOtherFilesAndSkipsBrokenLines() {
         assertNull(SettingsBackup.decode("hello"))
         assertEquals(1, SettingsBackup.decode("1dm-backup v1\nbroken\nb|x|true")!!.size)

@@ -15,6 +15,21 @@ object SettingsBackup {
 
     fun isSecret(key: String): Boolean = SECRET_MARKERS.any { key.contains(it, ignoreCase = true) }
 
+    private val KEY_PARAM = Regex("""(?i)([?&])(apikey|api_key|passkey|token)=[^&\s|]*&?""")
+
+    /** The indexer list (`Name | URL | key` lines) with every key taken out, for a backup. */
+    fun stripIndexerKeys(text: String): String = text.lines().joinToString("\n") { line ->
+        val parts = line.split('|').map { it.trim() }
+        if (parts.size < 2) line.trim()
+        else parts[0] + " | " + parts[1].replace(KEY_PARAM, "$1").trimEnd('?', '&')
+    }
+
+    /** A restored list gets its keys back from [current] wherever the same indexer is already set up. */
+    fun restoreIndexerKeys(restored: String, current: String): String {
+        val known = current.lines().associateBy { stripIndexerKeys(it) }
+        return restored.lines().joinToString("\n") { known[stripIndexerKeys(it)] ?: it }
+    }
+
     private fun esc(v: String) = v.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "")
 
     private fun unesc(v: String): String {

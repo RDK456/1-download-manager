@@ -216,7 +216,13 @@ class SettingsRepository(private val context: Context) {
         val entries = context.downloadHubDataStore.data.first().asMap().mapNotNull { (key, value) ->
             if (key.name in BACKUP_SKIP || key.name.startsWith("last_")) return@mapNotNull null
             when (value) {
-                is String -> com.downloadhub.core.SettingsBackup.Entry('s', key.name, value)
+                is String -> com.downloadhub.core.SettingsBackup.Entry(
+                    's', key.name,
+                    if (key.name == "advanced") {
+                        val advanced = AdvancedSettings.decode(value)
+                        advanced.copy(indexers = com.downloadhub.core.SettingsBackup.stripIndexerKeys(advanced.indexers)).encode()
+                    } else value
+                )
                 is Int -> com.downloadhub.core.SettingsBackup.Entry('i', key.name, value.toString())
                 is Long -> com.downloadhub.core.SettingsBackup.Entry('l', key.name, value.toString())
                 is Boolean -> com.downloadhub.core.SettingsBackup.Entry('b', key.name, value.toString())
@@ -236,7 +242,11 @@ class SettingsRepository(private val context: Context) {
                 if (e.key in BACKUP_SKIP || e.key.startsWith("last_")) continue
                 runCatching {
                     when (e.type) {
-                        's' -> prefs[stringPreferencesKey(e.key)] = e.value
+                        's' -> prefs[stringPreferencesKey(e.key)] = if (e.key == "advanced") {
+                            val mine = AdvancedSettings.decode(prefs[stringPreferencesKey(e.key)]).indexers
+                            val restored = AdvancedSettings.decode(e.value)
+                            restored.copy(indexers = com.downloadhub.core.SettingsBackup.restoreIndexerKeys(restored.indexers, mine)).encode()
+                        } else e.value
                         'i' -> prefs[intPreferencesKey(e.key)] = e.value.toInt()
                         'l' -> prefs[longPreferencesKey(e.key)] = e.value.toLong()
                         'b' -> prefs[booleanPreferencesKey(e.key)] = e.value.toBooleanStrict()

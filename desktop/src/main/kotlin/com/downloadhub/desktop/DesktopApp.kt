@@ -352,7 +352,10 @@ fun SettingsDialog(
                                     backupNote = if (chooser.showSaveDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
                                         runCatching {
                                             chooser.selectedFile.writeText(
-                                                DesktopJson.format.encodeToString(DesktopSettings.serializer(), settings.copy(captureToken = "", cacheDir = ""))
+                                                DesktopJson.format.encodeToString(DesktopSettings.serializer(), settings.copy(
+                                                    captureToken = "", cacheDir = "", rpcSecret = "", remotePin = "",
+                                                    searchIndexers = com.downloadhub.core.SettingsBackup.stripIndexerKeys(settings.searchIndexers)
+                                                ))
                                             )
                                         }.fold({ "Backup saved" }, { "Could not save the backup" })
                                     } else backupNote
@@ -364,7 +367,15 @@ fun SettingsDialog(
                                             DesktopJson.format.decodeFromString(DesktopSettings.serializer(), chooser.selectedFile.readText())
                                         }.getOrNull()
                                         backupNote = if (restored == null) "That is not a settings backup" else {
-                                            onSave(restored.copy(captureToken = settings.captureToken, cacheDir = settings.cacheDir))
+                                            onSave(
+                                                restored.copy(
+                                                    captureToken = settings.captureToken, cacheDir = settings.cacheDir,
+                                                    rpcSecret = settings.rpcSecret, remotePin = settings.remotePin,
+                                                    searchIndexers = com.downloadhub.core.SettingsBackup.restoreIndexerKeys(
+                                                        restored.searchIndexers, settings.searchIndexers
+                                                    )
+                                                )
+                                            )
                                             "Settings restored"
                                         }
                                     }
