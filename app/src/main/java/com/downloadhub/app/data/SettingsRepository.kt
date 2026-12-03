@@ -20,6 +20,10 @@ data class DownloadSettings(
     val maxConcurrent: Int = DEFAULT_MAX_CONCURRENT,
     val speedLimitBytesPerSecond: Long = UNLIMITED,
     val wifiOnly: Boolean = false,
+    val vpnOnly: Boolean = false,
+    val chargingOnly: Boolean = false,
+    /** Hold below this battery percentage while unplugged; 0 is off. */
+    val minBattery: Int = 0,
     val maxRetries: Int = DEFAULT_MAX_RETRIES,
     val autoRemoveCompleted: Boolean = false,
     /** Parallel connections one file is split over, when its server takes ranges. */
@@ -68,6 +72,9 @@ class SettingsRepository(private val context: Context) {
     private val maxConcurrentKey = intPreferencesKey("max_concurrent_downloads")
     private val speedLimitKey = longPreferencesKey("speed_limit_bps")
     private val wifiOnlyKey = booleanPreferencesKey("wifi_only")
+    private val vpnOnlyKey = booleanPreferencesKey("vpn_only")
+    private val chargingOnlyKey = booleanPreferencesKey("charging_only")
+    private val minBatteryKey = intPreferencesKey("min_battery")
     private val autoQueueKey = booleanPreferencesKey("auto_queue_incoming")
     private val maxRetriesKey = intPreferencesKey("max_retries")
     private val autoRemoveKey = booleanPreferencesKey("auto_remove_completed")
@@ -76,6 +83,8 @@ class SettingsRepository(private val context: Context) {
     private val advancedKey = stringPreferencesKey("advanced")
     private val rssFeedsKey = stringPreferencesKey("rss_feeds")
     private val rssRulesKey = stringPreferencesKey("rss_rules")
+    private val watchesKey = stringPreferencesKey("search_watches")
+    private val lastWatchCheckKey = longPreferencesKey("last_watch_check")
     private val lastQueueCheckKey = longPreferencesKey("last_queue_check")
     private val queuePausedKey = androidx.datastore.preferences.core.stringSetPreferencesKey("queue_paused_ids")
 
@@ -111,6 +120,9 @@ class SettingsRepository(private val context: Context) {
             speedLimitBytesPerSecond = (preferences[speedLimitKey] ?: DownloadSettings.UNLIMITED)
                 .coerceAtLeast(0L),
             wifiOnly = preferences[wifiOnlyKey] ?: false,
+            vpnOnly = preferences[vpnOnlyKey] ?: false,
+            chargingOnly = preferences[chargingOnlyKey] ?: false,
+            minBattery = (preferences[minBatteryKey] ?: 0).coerceIn(0, 100),
             maxRetries = (preferences[maxRetriesKey] ?: DownloadSettings.DEFAULT_MAX_RETRIES)
                 .coerceIn(0, DownloadSettings.MAX_RETRIES_LIMIT),
             autoRemoveCompleted = preferences[autoRemoveKey] ?: false,
@@ -149,6 +161,30 @@ class SettingsRepository(private val context: Context) {
     }
 
     // --- named queues ------------------------------------------------------------
+
+    /** Saved searches checked in the background, one per line. */
+    val watchesFlow: Flow<List<String>> =
+        context.downloadHubDataStore.data.map { it[watchesKey].orEmpty().lines().filter(String::isNotBlank) }
+
+    suspend fun watches() = watchesFlow.first()
+
+    suspend fun toggleWatch(query: String) {
+        val wanted = query.trim().replace(Regex("\\s+"), " ")
+        if (wanted.isEmpty()) return
+        context.downloadHubDataStore.edit { prefs ->
+            val current = prefs[watchesKey].orEmpty().lines().filter(String::isNotBlank)
+            val next = if (wanted in current) current - wanted else current + wanted
+            prefs[watchesKey] = next.joinToString("\n")
+            // A new watch is read at the next run rather than up to six hours later.
+            prefs.remove(lastWatchCheckKey)
+        }
+    }
+
+    suspend fun lastWatchCheck() = context.downloadHubDataStore.data.first()[lastWatchCheckKey] ?: 0L
+
+    suspend fun setLastWatchCheck(at: Long) {
+        context.downloadHubDataStore.edit { it[lastWatchCheckKey] = at }
+    }
 
     val queues: Flow<List<AppQueue>> = context.downloadHubDataStore.data.map { QueueCodec.decode(it[queuesKey]) }
 
@@ -197,6 +233,18 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setWifiOnly(enabled: Boolean) {
         context.downloadHubDataStore.edit { it[wifiOnlyKey] = enabled }
+    }
+
+    suspend fun setVpnOnly(enabled: Boolean) {
+        context.downloadHubDataStore.edit { it[vpnOnlyKey] = enabled }
+    }
+
+    suspend fun setChargingOnly(enabled: Boolean) {
+        context.downloadHubDataStore.edit { it[chargingOnlyKey] = enabled }
+    }
+
+    suspend fun setMinBattery(percent: Int) {
+        context.downloadHubDataStore.edit { it[minBatteryKey] = percent.coerceIn(0, 100) }
     }
 
     suspend fun setMaxRetries(value: Int) {

@@ -59,6 +59,7 @@ import kotlinx.coroutines.withContext
  * only costs wake-ups, and the row's own countdown is drawn from the same stored time.
  */
 private const val SCHEDULED_RECHECK_MILLIS = 60_000L
+private const val HOLD_CHECK_MILLIS = 15_000L
 class DownloadService : Service() {
     private val serviceJob = SupervisorJob()
     private val scope = CoroutineScope(serviceJob + Dispatchers.IO)
@@ -103,6 +104,7 @@ class DownloadService : Service() {
 
         observeQueue(dao)
         observeSettings(settings)
+        observeHoldRules()
         scope.launch {
             val maxConcurrent = settings.currentDownloadSettings().maxConcurrent
             startWorkers(maxConcurrent)
@@ -185,6 +187,30 @@ class DownloadService : Service() {
                 }
             }
         }
+    }
+
+    /** Stops running transfers once a rule (network, VPN, charger, battery) stops holding. */
+    private fun observeHoldRules() {
+        scope.launch {
+            recovered.await()
+            while (true) {
+                delay(HOLD_CHECK_MILLIS)
+                val reason = networkMonitor.holdReason(app.container.settings.currentDownloadSettings()) ?: continue
+                activeJobs.keys.toList().forEach { hold(it, reason) }
+            }
+        }
+    }
+
+    private suspend fun hold(id: String, reason: String) {
+        val item = dao.getById(id) ?: return
+        if (item.status != DownloadStatus.RUNNING && item.status != DownloadStatus.RESOLVING) return
+        dao.setStatus(id, DownloadStatus.QUEUED, reason, System.currentTimeMillis())
+        if (item.source == DownloadSource.YOUTUBE) {
+            com.yausername.youtubedl_android.YoutubeDL.getInstance().destroyProcessById(id)
+        }
+        if (item.source == DownloadSource.TORRENT) torrentEngine.pause(item.toCoreItem())
+        activeJobs[id]?.cancel()
+        enqueue(id)
     }
 
     private fun syncWorkers(maxConcurrent: Int) {
@@ -276,15 +302,14 @@ class DownloadService : Service() {
             enqueue(id)
             return
         }
-        val settings = app.container.settings.currentDownloadSettings()
-        if (settings.wifiOnly && !networkMonitor.isWifiOnly()) {
-            // Hold the item until a Wi-Fi network is available again.
-            dao.setStatus(
-                id,
-                DownloadStatus.PAUSED,
-                "Waiting for an unmetered network",
-                System.currentTimeMillis()
-            )
+        // A held download stays Queued, so the service lives on and starts it by itself.
+        // shortcut: polled, and it keeps the wake lock; use JobScheduler constraints if
+        // waiting overnight for a charger costs noticeable battery.
+        val held = networkMonitor.holdReason(app.container.settings.currentDownloadSettings())
+        if (held != null) {
+            dao.setStatus(id, DownloadStatus.QUEUED, held, System.currentTimeMillis())
+            delay(HOLD_CHECK_MILLIS)
+            enqueue(id)
             return
         }
 

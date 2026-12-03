@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings
@@ -101,7 +102,8 @@ fun ExpressiveTopBar(
     onFilter: (() -> Unit)? = null,
     filterActive: Boolean = false,
     onSettings: (() -> Unit)? = null,
-    onFind: (() -> Unit)? = null
+    onFind: (() -> Unit)? = null,
+    onBrowse: (() -> Unit)? = null
 ) {
     TopAppBar(
         modifier = modifier,
@@ -114,6 +116,7 @@ fun ExpressiveTopBar(
             }
         },
         actions = {
+            if (onBrowse != null) IconButton(onBrowse) { Icon(Lucide.Globe, contentDescription = "Browser") }
             if (onFind != null) IconButton(onFind) { Icon(com.composables.icons.lucide.Lucide.Search, contentDescription = "Find torrents") }
             if (onFilter != null) {
                 IconButton(onFilter) {

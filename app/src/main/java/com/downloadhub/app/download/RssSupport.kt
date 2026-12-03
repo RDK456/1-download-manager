@@ -100,8 +100,10 @@ object RssSync {
 class RssWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as? DownloadHubApplication ?: return Result.failure()
-        if (app.container.settings.rssFeeds().isEmpty()) return Result.success()
-        runCatching { RssSync.refresh(applicationContext, app.container) }
+        if (app.container.settings.rssFeeds().isNotEmpty()) {
+            runCatching { RssSync.refresh(applicationContext, app.container) }
+        }
+        runCatching { WatchSync.refresh(applicationContext, app.container) }
         return Result.success()
     }
 

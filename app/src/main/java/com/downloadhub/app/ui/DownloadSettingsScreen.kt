@@ -57,6 +57,9 @@ fun DownloadSettingsScreen(
     onConnectionsChange: (Int) -> Unit = {},
     onSpeedLimitChange: (Long) -> Unit,
     onWifiOnlyChange: (Boolean) -> Unit,
+    onVpnOnlyChange: (Boolean) -> Unit = {},
+    onChargingOnlyChange: (Boolean) -> Unit = {},
+    onMinBatteryChange: (Int) -> Unit = {},
     onAutoQueueChange: (Boolean) -> Unit = {},
     onMaxRetriesChange: (Int) -> Unit,
     onAutoRemoveChange: (Boolean) -> Unit,
@@ -166,6 +169,24 @@ fun DownloadSettingsScreen(
                 subtitle = "Pause transfers on mobile data",
                 checked = settings.wifiOnly,
                 onChange = onWifiOnlyChange
+            )
+            SettingSwitch(
+                title = "Download over VPN only",
+                subtitle = "Wait whenever no VPN is connected",
+                checked = settings.vpnOnly,
+                onChange = onVpnOnlyChange
+            )
+            SettingSwitch(
+                title = "Download while charging only",
+                subtitle = "Wait until the phone is plugged in",
+                checked = settings.chargingOnly,
+                onChange = onChargingOnlyChange
+            )
+            SettingSwitch(
+                title = "Pause on low battery",
+                subtitle = "Wait below 20% unless charging",
+                checked = settings.minBattery > 0,
+                onChange = { onMinBatteryChange(if (it) 20 else 0) }
             )
             SettingSwitch(
                 title = "Add links from the browser straight away",

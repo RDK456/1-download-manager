@@ -953,6 +953,24 @@ class DownloadViewModel(application: Application, private val saved: androidx.li
         viewModelScope.launch { settings.setAutoQueueIncoming(enabled) }
     }
 
+    fun setVpnOnly(enabled: Boolean) {
+        viewModelScope.launch { settings.setVpnOnly(enabled) }
+    }
+
+    fun setChargingOnly(enabled: Boolean) {
+        viewModelScope.launch { settings.setChargingOnly(enabled) }
+    }
+
+    fun setMinBattery(percent: Int) {
+        viewModelScope.launch { settings.setMinBattery(percent) }
+    }
+
+    val watches = settings.watchesFlow.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    fun toggleWatch(query: String) {
+        viewModelScope.launch { settings.toggleWatch(query) }
+    }
+
     fun setWifiOnly(enabled: Boolean) {
         viewModelScope.launch { settings.setWifiOnly(enabled) }
     }

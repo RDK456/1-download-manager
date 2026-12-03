@@ -10,6 +10,15 @@ class DownloadHubApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P &&
+            getProcessName().endsWith(":incognito")
+        ) {
+            // The incognito process: its own web data, emptied before first use, and none
+            // of the app's storage or background work (two processes must not share them).
+            java.io.File(dataDir, "app_webview_incognito").deleteRecursively()
+            android.webkit.WebView.setDataDirectorySuffix("incognito")
+            return
+        }
         container = AppContainer(this)
         DownloadNotifications.createChannels(this)
         DownloadRecoveryWorker.schedule(this)

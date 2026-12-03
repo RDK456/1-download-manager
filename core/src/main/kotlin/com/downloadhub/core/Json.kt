@@ -298,7 +298,9 @@ internal suspend fun fetchText(
     url: String,
     userAgent: String = SEARCH_USER_AGENT,
     connectTimeoutMillis: Int = 12_000,
-    readTimeoutMillis: Int = 20_000
+    readTimeoutMillis: Int = 20_000,
+    /** A JSON body makes it a POST. */
+    body: String? = null
 ): String = withContext(Dispatchers.IO) {
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
@@ -310,6 +312,12 @@ internal suspend fun fetchText(
         instanceFollowRedirects = true
     }
     try {
+        if (body != null) {
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        }
         val code = connection.responseCode
         if (code !in 200..299) throw IOException("HTTP $code")
         connection.inputStream.use { readAll(it) }

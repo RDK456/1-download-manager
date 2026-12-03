@@ -49,6 +49,7 @@ import com.downloadhub.core.SearchGroup
 import com.downloadhub.core.SearchOutcome
 import com.downloadhub.core.SearchResult
 import com.downloadhub.core.defaultSearchSources
+import com.downloadhub.core.moreSearchSources
 import com.downloadhub.core.isSearchable
 import com.downloadhub.core.searchSources
 import com.downloadhub.core.SearchFilter
@@ -150,7 +151,9 @@ fun SearchScreen(
     state: SearchScreenState,
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    extraSources: List<com.downloadhub.core.SearchSource> = emptyList()
+    extraSources: List<com.downloadhub.core.SearchSource> = emptyList(),
+    watches: List<String> = emptyList(),
+    onToggleWatch: (String) -> Unit = {}
 ) {
     val query = state.query
     val group = state.group
@@ -159,7 +162,7 @@ fun SearchScreen(
     val busy = state.busy
     val message = state.message
     val scope = rememberCoroutineScope()
-    val sources = remember(extraSources) { defaultSearchSources() + extraSources }
+    val sources = remember(extraSources) { defaultSearchSources() + moreSearchSources() + extraSources }
 
     fun run() {
         val trimmed = state.query.trim()
@@ -246,6 +249,19 @@ fun SearchScreen(
                     canClear = state.hasAnything,
                     onClear = { state.clear() }
                 )
+                val typed = query.trim().replace(Regex("\\s+"), " ")
+                if (isSearchable(typed)) {
+                    TextButton(onClick = { onToggleWatch(typed) }) {
+                        Text(if (typed in watches) "Stop watching this search" else "Watch this search")
+                    }
+                }
+                // Saved watches, while the page has nothing else to show: tap one to stop it.
+                if (typed.isEmpty() && watches.isNotEmpty()) {
+                    Text("Watching (tap to stop)", style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
+                    watches.forEach { watch ->
+                        TextButton(onClick = { onToggleWatch(watch) }) { Text(watch) }
+                    }
+                }
             }
 
             // Said out loud, above the results. A search that quietly drops a source looks like
@@ -305,7 +321,7 @@ fun SearchScreen(
  * renames itself does not end up with two spellings - one in its results and one on its
  * chip.
  */
-private val SOURCE_LABELS: Map<String, String> = defaultSearchSources()
+private val SOURCE_LABELS: Map<String, String> = (defaultSearchSources() + moreSearchSources())
     .associate { it.id to it.label }
 
 private const val GB = 1_000_000_000L

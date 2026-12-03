@@ -149,6 +149,30 @@
             </intent-filter>
         </activity>
 
+        <!-- The built-in browser keeps its own task, so adding a download does not close it. -->
+        <activity
+            android:name=".ui.browser.BrowserActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="Browser"
+            android:launchMode="singleTask"
+            android:taskAffinity=".browser"
+            android:windowSoftInputMode="adjustResize" />
+        <receiver
+            android:name=".ui.browser.BrowserAddReceiver"
+            android:exported="false" />
+
+        <!-- Incognito runs in its own process with its own WebView data directory. -->
+        <activity
+            android:name=".ui.browser.IncognitoBrowserActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="Incognito"
+            android:launchMode="singleTask"
+            android:process=":incognito"
+            android:taskAffinity=".incognito"
+            android:windowSoftInputMode="adjustResize" />
+
         <!--
             The app updates itself. This has to be a foreground service: the
             transfer used to run in a ViewModel coroutine, so minimising the app

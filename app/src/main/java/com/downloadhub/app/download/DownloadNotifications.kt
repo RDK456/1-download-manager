@@ -31,6 +31,7 @@ object DownloadNotifications {
     private const val FINISHED_ID = 4200
     private const val FAILED_ID = 4300
     private const val QUEUE_ID = 4400
+    private const val WATCH_ID = 4500
     private const val PROGRESS_CHANNEL = "download_progress"
     private const val COMPLETE_CHANNEL = "download_complete"
 
@@ -188,6 +189,19 @@ object DownloadNotifications {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .build()
         notify(context, QUEUE_ID + queue.id.hashCode(), notification)
+    }
+
+    fun showWatch(context: Context, query: String, names: List<String>) {
+        val notification = NotificationCompat.Builder(context, COMPLETE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_download)
+            .setContentTitle("${names.size} new for \"$query\"")
+            .setContentText(names.first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(names.take(5).joinToString("\n")))
+            .setContentIntent(contentIntent(context, null))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+        notify(context, WATCH_ID + query.hashCode(), notification)
     }
 
     private fun contentIntent(context: Context, id: String?): PendingIntent {

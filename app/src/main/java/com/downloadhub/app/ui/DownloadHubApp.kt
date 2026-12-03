@@ -18,6 +18,7 @@ import com.composables.icons.lucide.CirclePlay
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.CloudDownload
 import com.composables.icons.lucide.Compass
+import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Film
 import com.composables.icons.lucide.Folder
@@ -150,6 +151,7 @@ fun DownloadHubApp(
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     val queues by viewModel.queues.collectAsStateWithLifecycle()
     val advanced by viewModel.advanced.collectAsStateWithLifecycle()
+    val watches by viewModel.watches.collectAsStateWithLifecycle()
     val rssFeeds by viewModel.rssFeeds.collectAsStateWithLifecycle()
     val rssRules by viewModel.rssRules.collectAsStateWithLifecycle()
     val rssItems by viewModel.rssItems.collectAsStateWithLifecycle()
@@ -348,6 +350,7 @@ fun DownloadHubApp(
             onUpdatesConsumed()
         }
 
+        val browserContext = androidx.compose.ui.platform.LocalContext.current
         Scaffold(
             topBar = {
                 if (com.downloadhub.app.ui.theme.UiGeneration.expressive) com.downloadhub.app.ui.expressive.shell.ExpressiveTopBar(
@@ -356,7 +359,8 @@ fun DownloadHubApp(
                     onFilter = if (destination == AppDestination.DOWNLOADS || destination == AppDestination.TORRENTS) ({ filterSheetOpen = true }) else null,
                     filterActive = hasActiveFilter,
                     onSettings = if (destination != AppDestination.SETTINGS && destination != AppDestination.ABOUT) ({ navigate(AppDestination.SETTINGS) }) else null,
-                    onFind = if (destination == AppDestination.TORRENTS) ({ navigate(AppDestination.SEARCH) }) else null
+                    onFind = if (destination == AppDestination.TORRENTS) ({ navigate(AppDestination.SEARCH) }) else null,
+                    onBrowse = if (destination.isRoot) ({ com.downloadhub.app.ui.browser.BrowserActivity.open(browserContext) }) else null
                 ) else TopAppBar(
                     title = {
                         // Downloads wears the "1DM" plate in either layout, as the desktop does.
@@ -398,6 +402,11 @@ fun DownloadHubApp(
                         }
                     },
                     actions = {
+                        if (destination.isRoot) {
+                            IconButton(onClick = { com.downloadhub.app.ui.browser.BrowserActivity.open(browserContext) }) {
+                                Icon(Lucide.Globe, contentDescription = "Browser")
+                            }
+                        }
                         if (destination == AppDestination.TORRENTS) {
                             IconButton(onClick = { navigate(AppDestination.SEARCH) }) {
                                 Icon(Lucide.Search, contentDescription = "Find torrents")
@@ -593,6 +602,8 @@ fun DownloadHubApp(
                         onPickTorrent = viewModel::addTorrentFile
                     )
                     AppDestination.SEARCH -> SearchScreen(
+                        watches = watches,
+                        onToggleWatch = viewModel::toggleWatch,
                         extraSources = remember(advanced.indexers) { com.downloadhub.core.TorznabIndexers.parse(advanced.indexers) },
                         // The search itself is held above the destination switch, so
                         // queuing a download and coming back finds the same query and
@@ -648,6 +659,9 @@ fun DownloadHubApp(
                         onConnectionsChange = viewModel::setConnectionsPerDownload,
                         onSpeedLimitChange = viewModel::setSpeedLimit,
                         onWifiOnlyChange = viewModel::setWifiOnly,
+                        onVpnOnlyChange = viewModel::setVpnOnly,
+                        onChargingOnlyChange = viewModel::setChargingOnly,
+                        onMinBatteryChange = viewModel::setMinBattery,
                         onAutoQueueChange = viewModel::setAutoQueueIncoming,
                         onMaxRetriesChange = viewModel::setMaxRetries,
                         onAutoRemoveChange = viewModel::setAutoRemoveCompleted,
