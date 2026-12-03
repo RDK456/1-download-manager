@@ -2,6 +2,10 @@
 # are initialized through reflection-friendly entry points.
 -keep class org.libtorrent4j.** { *; }
 -keep class com.yausername.** { *; }
+# yt-dlp's first start unpacks Python with commons-compress, which builds its zip extra
+# fields by reflection; shrunk, the unpack fails and every video download with it.
+-keep class org.apache.commons.compress.** { *; }
+-dontwarn org.apache.commons.compress.**
 -keep class com.fasterxml.jackson.** { *; }
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter

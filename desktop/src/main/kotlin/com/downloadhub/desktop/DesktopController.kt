@@ -297,7 +297,7 @@ class DesktopController(
 
     private val capture = CaptureServer(
         token = settingsState.value.captureToken.ifBlank { CaptureServer.newToken() },
-        onQueue = ::acceptCapturedLink,
+        onQueue = { acceptCapturedLink(it) },
         onMessage = { message -> scope.launch { _messages.value = message } }
     )
 
@@ -749,13 +749,16 @@ class DesktopController(
         return result
     }
 
-    private fun acceptCapturedLink(request: CaptureRequest) {
+    /** A file picked in the built-in browser; [direct] skips the Add Download window. */
+    fun queueFromBrowser(request: CaptureRequest, direct: Boolean) = acceptCapturedLink(request, direct)
+
+    private fun acceptCapturedLink(request: CaptureRequest, direct: Boolean = false) {
         request.referer?.takeIf { it.isNotBlank() }?.let { capturedReferers[request.url] = it }
         request.cookies?.takeIf { it.isNotBlank() }?.let { capturedCookies[request.url] = it }
         val review = onDownloadNeedsReview
         // Everything the extension sends is shown in the pre-download window first. Only a
         // quality already picked by an older extension build counts as the answer.
-        if (review != null && !request.chosen) {
+        if (review != null && !request.chosen && !direct) {
             review(request.url)
             return
         }
@@ -1811,11 +1814,14 @@ class DesktopController(
             ?: localTorrent?.name
             ?: LinkParser.fileNameFrom(trimmed)
 
+        // Read once: the captured Referer and cookies are handed over a single time, and a
+        // second read here used to find them gone, so the row went out without them.
+        val headers = withCapturedReferer(link, torrentRequest?.http?.headers.orEmpty())
         // The chosen GitHub mirror goes first, with the real address as its fallback. Never
         // for a request carrying headers or a login: those are not for a third party.
         val mirrored = trimmed.takeIf {
             source == com.downloadhub.core.DownloadSource.HTTP &&
-                withCapturedReferer(link, torrentRequest?.http?.headers.orEmpty()).isEmpty() &&
+                headers.isEmpty() &&
                 torrentRequest?.http?.cookies.isNullOrBlank() && torrentRequest?.http?.username.isNullOrEmpty()
         }?.let { com.downloadhub.core.GithubMirror.rewrite(it, settingsState.value.githubMirror) }
 
@@ -1856,7 +1862,7 @@ class DesktopController(
                 torrentFirstLastPiecesFirst = torrentRequest?.downloadFirstAndLastPiecesFirst ?: false,
                 torrentContentFolder = torrentRequest?.contentFolder.orEmpty(),
                 groupId = torrentRequest?.groupId.orEmpty(),
-                requestHeaders = withCapturedReferer(link, torrentRequest?.http?.headers.orEmpty()),
+                requestHeaders = headers,
                 cookies = torrentRequest?.http?.cookies.orEmpty(),
                 username = torrentRequest?.http?.username.orEmpty(),
                 password = torrentRequest?.http?.password.orEmpty()
@@ -2018,7 +2024,9 @@ class DesktopController(
                 maxHeight = item.quality?.toIntOrNull(),
                 playlist = item.playlist,
                 videoFormatId = item.streamFormatId,
-                audioFormatId = item.streamAudioFormatId
+                audioFormatId = item.streamAudioFormatId,
+                headers = item.requestHeaders +
+                    (item.cookies.takeIf { it.isNotBlank() }?.let { mapOf("Cookie" to it) } ?: emptyMap())
             ),
             targetDir = jobDir
         ) { percent, _ ->

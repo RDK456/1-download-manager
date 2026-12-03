@@ -5,7 +5,7 @@
     <style>
       body {
         font: 13px system-ui, sans-serif;
-        width: 320px;
+        width: 380px;
         margin: 0;
         padding: 14px;
         color: #eeebe1;
@@ -47,6 +47,17 @@
       .media .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .media .meta { font: 11px ui-monospace, Consolas, monospace; color: #b5b1a4; margin-top: 2px; }
       .media button { padding: 5px 9px; font-size: 12px; }
+      .media .thumb { width: 48px; height: 48px; flex: none; border-radius: 6px; background: #24231f center/cover no-repeat;
+        display: grid; place-items: center; font: 700 10px ui-monospace, Consolas, monospace; color: #817d71; position: relative; }
+      .media .thumb.play::after { content: "▶"; position: absolute; width: 18px; height: 18px; border-radius: 50%;
+        background: rgba(0,0,0,.6); color: #fff; font-size: 9px; display: grid; place-items: center; }
+      .media select { background: #0f0f0d; color: #eeebe1; border: 1px solid #4a4840; border-radius: 5px; font-size: 11px; padding: 3px; margin-top: 4px; max-width: 100%; }
+      .best { border-color: #5e7314; background: #1c2110; }
+      .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+      .chip { padding: 3px 9px; border-radius: 99px; border: 1px solid #4a4840; background: none; color: #b5b1a4;
+        font: 600 11px system-ui, sans-serif; box-shadow: none; }
+      .chip.on { background: #c6f135; color: #0f0f0d; border-color: #c6f135; }
+      #media { max-height: 380px; overflow-y: auto; }
       .empty { color: #817d71; font-size: 12px; }
       [hidden] { display: none !important; }
       details summary { cursor: pointer; color: #b5b1a4; margin-top: 16px; }
@@ -58,7 +69,8 @@
 
     <label class="row" id="siteRow" hidden><input id="site" type="checkbox" /> <span>Not on <b id="siteName"></b></span></label>
 
-    <h2>MEDIA ON THIS PAGE</h2>
+    <h2>FILES ON THIS PAGE</h2>
+    <div class="chips" id="chips"></div>
     <div id="media"><div class="empty">Play the video and its streams show up here.</div></div>
 
     <details>

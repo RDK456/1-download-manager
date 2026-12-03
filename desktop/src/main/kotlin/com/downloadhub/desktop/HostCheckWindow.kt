@@ -42,7 +42,7 @@ import org.cef.handler.CefDownloadHandler
 import org.cef.handler.CefLoadHandlerAdapter
 
 /** The embedded Chromium: downloaded once on first use (about 100 MB), then started in-process. */
-private object ChromiumRuntime {
+internal object ChromiumRuntime {
     var downloaded by mutableFloatStateOf(-1f)
     var ready by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
@@ -59,7 +59,15 @@ private object ChromiumRuntime {
                     onDownloading { downloaded = it.coerceAtLeast(0f) }
                     onInitialized { ready = true }
                 }
-                settings { cachePath = File(root, "cache").absolutePath }
+                // Without these Chromium looks for its helper in java.home, which has none,
+                // and every sub-process fails to launch ("GPU process isn't usable").
+                val bundle = File(root, "bundle")
+                settings {
+                    cachePath = File(root, "cache").absolutePath
+                    browserSubProcessPath = File(bundle, "jcef_helper.exe").absolutePath
+                    resourcesDirPath = bundle.absolutePath
+                    localesDirPath = File(bundle, "locales").absolutePath
+                }
             },
             onError = { error = it?.message ?: "Chromium could not start"; started = false },
             onRestartRequired = { error = "Restart the app to finish installing Chromium" }

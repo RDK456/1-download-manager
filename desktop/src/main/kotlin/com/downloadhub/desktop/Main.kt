@@ -591,6 +591,7 @@ fun main(args: Array<String>) {
                      * list raises the *main* window, not this one, so it comes forward to
                      * be seen.
                      */
+                    if (DesktopBrowserState.open) DesktopBrowserWindow(controller) { DesktopBrowserState.open = false }
                     if (grabLinks.isNotEmpty()) {
                         androidx.compose.ui.window.DialogWindow(
                             onCloseRequest = { grabLinks.clear() },

@@ -55,44 +55,124 @@ function formatSize(bytes) {
   return value.toFixed(value < 10 && unit > 0 ? 1 : 0) + " " + units[unit];
 }
 
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function fileName(url) {
+  try {
+    return decodeURIComponent(new URL(url).pathname.split("/").pop()) || url;
+  } catch (error) {
+    return url;
+  }
+}
+
+function mbps(bandwidth) {
+  return bandwidth ? ` · ${(bandwidth / 1e6).toFixed(1)} Mbps` : "";
+}
+
+let filter = "All";
+
+/**
+ * The page's files in one list, like the app's own browser: what the network saw (streams,
+ * videos, audio) and what the page shows (pictures, file links, posters), with a picture
+ * for each, the qualities a stream offers, and the page itself at its best quality.
+ */
 async function renderMedia() {
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
   if (!tab) return;
-  const items = (await ext.runtime.sendMessage({ type: "page-media", tabId: tab.id })) || [];
-  const box = document.getElementById("media");
-  if (!items.length) return;
-  box.replaceChildren();
-  items.slice().reverse().forEach((item) => {
-    const row = document.createElement("div");
-    row.className = "media";
-    const info = document.createElement("div");
-    info.className = "info";
-    const name = document.createElement("div");
-    name.className = "name";
-    let file = item.url;
-    try {
-      file = decodeURIComponent(new URL(item.url).pathname.split("/").pop()) || item.url;
-    } catch (error) {}
-    name.textContent = file;
-    name.title = item.url;
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    meta.textContent = [item.kind.toUpperCase(), formatSize(item.size)].filter(Boolean).join(" · ");
-    info.append(name, meta);
-    const button = document.createElement("button");
-    button.textContent = "Download";
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      // Opens the app's Add Download window; nothing is queued until it is confirmed there.
-      const result = await ext.runtime.sendMessage({
-        type: "queue-link",
-        url: item.url,
-        referer: tab.url || "",
-        review: true,
-      });
-      button.textContent = result && result.ok ? "Sent" : "Failed";
+  const heard = (await ext.runtime.sendMessage({ type: "page-media", tabId: tab.id })) || [];
+  let page = { title: tab.title || "", poster: "", hasVideo: false, items: [] };
+  try {
+    page = (await ext.tabs.sendMessage(tab.id, { type: "scan-page" }, { frameId: 0 })) || page;
+  } catch (error) {}
+  const items = heard.slice().reverse().map((m) => ({ ...m, thumb: m.kind === "Stream" ? page.poster : "" }));
+  for (const found of page.items) {
+    const known = items.find((m) => m.url === found.url);
+    if (known) {
+      known.thumb = known.thumb || found.thumb;
+      known.height = known.height || found.height;
+    } else {
+      items.push(found);
+    }
+  }
+  const order = ["Stream", "Video", "Audio", "File", "Image"];
+  items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (b.height || 0) - (a.height || 0));
+
+  const chips = document.getElementById("chips");
+  chips.replaceChildren();
+  const kinds = ["All", ...order.filter((k) => items.some((m) => m.kind === k))];
+  if (kinds.length > 2) {
+    kinds.forEach((kind) => {
+      const count = kind === "All" ? items.length : items.filter((m) => m.kind === kind).length;
+      const chip = el("button", "chip" + (filter === kind ? " on" : ""), `${kind} ${count}`);
+      chip.addEventListener("click", () => { filter = kind; renderMedia(); });
+      chips.appendChild(chip);
     });
-    row.append(info, button);
+  }
+
+  const box = document.getElementById("media");
+  const hasVideo = page.hasVideo || items.some((m) => m.kind === "Stream" || m.kind === "Video");
+  if (!items.length && !hasVideo) return;
+  box.replaceChildren();
+
+  const send = async (button, url, extra) => {
+    button.disabled = true;
+    const result = await ext.runtime.sendMessage({ type: "queue-link", url, ...extra });
+    button.textContent = result && result.ok ? "Sent" : "Failed";
+  };
+
+  if (hasVideo && /^https?:/i.test(tab.url || "") && filter === "All") {
+    const row = el("div", "media best");
+    const thumb = el("div", "thumb play");
+    if (page.poster) thumb.style.backgroundImage = `url("${page.poster}")`;
+    const info = el("div", "info");
+    info.append(el("div", "name", "Best quality from this page"), el("div", "meta", page.title || tab.title || ""));
+    const button = el("button", "", "Get");
+    button.title = "The app reads the page and offers every quality it has";
+    // Opens the app's window with the page's qualities to choose from.
+    button.addEventListener("click", () => send(button, tab.url, { referer: tab.url, review: true }));
+    row.append(thumb, info, button);
+    box.appendChild(row);
+  }
+
+  items.filter((m) => filter === "All" || m.kind === filter).forEach((item) => {
+    const row = el("div", "media");
+    const thumb = el("div", "thumb" + (item.thumb && (item.kind === "Stream" || item.kind === "Video") ? " play" : ""));
+    if (item.thumb) thumb.style.backgroundImage = `url("${item.thumb}")`;
+    else thumb.textContent = item.kind.toUpperCase().slice(0, 5);
+    const info = el("div", "info");
+    const name = el("div", "name", item.kind === "Stream" ? page.title || fileName(item.url) : item.name || fileName(item.url));
+    name.title = item.url;
+    const qualities = item.variants || [];
+    const meta = el("div", "meta", [
+      item.kind.toUpperCase(),
+      formatSize(item.size),
+      item.height ? `${item.height}p` : "",
+      qualities.length > 1 ? `${qualities.length} qualities` : "",
+    ].filter(Boolean).join(" · "));
+    info.append(name, meta);
+    let pick = null;
+    if (qualities.length > 1) {
+      pick = el("select");
+      qualities.filter((q, i, all) => q.height && all.findIndex((o) => o.height === q.height) === i).forEach((q, i) => {
+        const option = el("option", "", (i === 0 ? "Best · " : "") + `${q.height}p${mbps(q.bandwidth)}`);
+        option.value = String(q.height);
+        pick.appendChild(option);
+      });
+      info.appendChild(pick);
+    }
+    const button = el("button", "", "Download");
+    button.addEventListener("click", () => {
+      const referer = item.page || tab.url || "";
+      const height = pick ? Number(pick.value) : 0;
+      // A quality picked here is the answer; otherwise the app's window asks.
+      send(button, item.url, height ? { referer, height, fileName: page.title || "" } : { referer, review: true });
+    });
+    row.append(thumb, info, button);
     box.appendChild(row);
   });
 }

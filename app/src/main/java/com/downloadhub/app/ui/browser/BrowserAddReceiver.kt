@@ -19,7 +19,9 @@ data class BrowserDownload(
     val kind: String,
     val name: String? = null,
     val mime: String? = null,
-    val cookies: String? = null
+    val cookies: String? = null,
+    /** The page that asked for this file, which is the Referer its server checks. */
+    val referer: String? = null
 )
 
 /**
@@ -34,6 +36,7 @@ class BrowserAddReceiver : BroadcastReceiver() {
         val names = list(NAMES)
         val mimes = list(MIMES)
         val cookies = list(COOKIES)
+        val referers = list(REFERERS)
         val referer = intent.getStringExtra(REFERER)
         val agent = intent.getStringExtra(AGENT)
         val quality = intent.getStringExtra(QUALITY)
@@ -52,10 +55,10 @@ class BrowserAddReceiver : BroadcastReceiver() {
                             mimeType = mimes.getOrNull(i)?.ifBlank { null },
                             userAgent = agent,
                             quality = quality.takeIf { stream },
-                            referer = referer
+                            referer = referers.getOrNull(i)?.ifBlank { null } ?: referer
                         )
                     )
-                    cookies.getOrNull(i)?.ifBlank { null }?.takeIf { created.source == DownloadSource.HTTP }?.let {
+                    cookies.getOrNull(i)?.ifBlank { null }?.let {
                         app.container.database.downloadDao().updateRequest(
                             created.id, created.requestHeaders, it, null, null, System.currentTimeMillis()
                         )
@@ -79,6 +82,7 @@ class BrowserAddReceiver : BroadcastReceiver() {
         private const val MIMES = "mimes"
         private const val COOKIES = "cookies"
         private const val REFERER = "referer"
+        private const val REFERERS = "referers"
         private const val AGENT = "agent"
         private const val QUALITY = "quality"
 
@@ -91,6 +95,7 @@ class BrowserAddReceiver : BroadcastReceiver() {
                     .putStringArrayListExtra(NAMES, strings { it.name })
                     .putStringArrayListExtra(MIMES, strings { it.mime })
                     .putStringArrayListExtra(COOKIES, strings { it.cookies })
+                    .putStringArrayListExtra(REFERERS, strings { it.referer })
                     .putExtra(REFERER, referer)
                     .putExtra(AGENT, agent)
                     .putExtra(QUALITY, quality)

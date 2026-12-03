@@ -4,14 +4,32 @@ import android.os.Build
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +39,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +57,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,10 +73,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.ImeAction
@@ -61,10 +96,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.EllipsisVertical
+import com.composables.icons.lucide.File
+import com.composables.icons.lucide.Film
+import com.composables.icons.lucide.Globe
+import com.composables.icons.lucide.House
+import com.composables.icons.lucide.Image
+import com.composables.icons.lucide.Lock
+import com.composables.icons.lucide.LockOpen
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Music
+import com.composables.icons.lucide.Play
+import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.RotateCw
+import com.composables.icons.lucide.Tv
 import com.composables.icons.lucide.X
 import com.downloadhub.app.ui.formatBytes
 import com.downloadhub.core.BrowserRules
@@ -80,8 +128,20 @@ private fun nameOf(url: String) = url.substringBefore('?').trimEnd('/').substrin
 internal fun BrowserScreen(browser: BrowserActivity) {
     val tab = browser.tab ?: return
     val prefs = browser.prefs
-    var typed by remember(tab, tab.url) { mutableStateOf(tab.url) }
+    var typed by remember(tab, tab.url) { mutableStateOf(TextFieldValue(shownAddress(tab.url))) }
     var editing by remember(tab, tab.url) { mutableStateOf(false) }
+    // The tap that focuses the bar also places a cursor; the full address, all selected,
+    // replaces it a moment later, so typing starts a new address like any browser.
+    LaunchedEffect(editing) {
+        typed = if (editing) {
+            kotlinx.coroutines.delay(120)
+            TextFieldValue(tab.url, TextRange(0, tab.url.length))
+        } else {
+            TextFieldValue(shownAddress(tab.url))
+        }
+    }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    var streamFile by remember { mutableStateOf<FoundFile?>(null) }
     var menu by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<Panel?>(null) }
     var finding by remember(tab) { mutableStateOf(false) }
@@ -96,9 +156,10 @@ internal fun BrowserScreen(browser: BrowserActivity) {
         else browser.download(files, prefs.streamQuality.takeIf { it != "ask" })
     }
 
-    BackHandler(enabled = browser.fullScreen != null || panel != null || tab.canBack || browser.tabs.size > 1 || finding) {
+    BackHandler(enabled = editing || browser.fullScreen != null || panel != null || tab.canBack || browser.tabs.size > 1 || finding) {
         when {
             browser.fullScreen != null -> browser.leaveFullScreen()
+            editing -> { editing = false; focus.clearFocus() }
             panel != null -> panel = null
             finding -> { finding = false; tab.web?.clearMatches() }
             tab.canBack -> tab.web?.goBack()
@@ -116,6 +177,7 @@ internal fun BrowserScreen(browser: BrowserActivity) {
         Panel.SETTINGS -> return BrowserSettingsScreen(browser) { panel = null }
         Panel.BOOKMARKS -> return PagesScreen(browser, BrowserStore.BOOKMARKS) { panel = null }
         Panel.HISTORY -> return PagesScreen(browser, BrowserStore.HISTORY) { panel = null }
+        Panel.TABS -> return TabsScreen(browser) { panel = null }
         else -> Unit
     }
 
@@ -128,18 +190,8 @@ internal fun BrowserScreen(browser: BrowserActivity) {
                     modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
-            OutlinedTextField(
-                value = typed,
-                onValueChange = { typed = it; editing = true },
-                placeholder = { Text("Search or type an address") },
-                singleLine = true,
-                supportingText = if (tab.url.startsWith("http://")) ({ Text("Not secure: this page is not encrypted") }) else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onGo = { editing = false; browser.go(typed) }),
-                trailingIcon = if (typed.isNotEmpty()) ({
-                    IconButton(onClick = { typed = ""; editing = true }) { Icon(Lucide.X, contentDescription = "Clear address") }
-                }) else null,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)
                     // A sideways swipe on the address bar moves to the neighbouring tab.
                     .pointerInput(browser.current, browser.tabs.size) {
                         var dragged = 0f
@@ -149,19 +201,61 @@ internal fun BrowserScreen(browser: BrowserActivity) {
                                 if (kotlin.math.abs(dragged) > 120) browser.select(browser.current + if (dragged < 0) 1 else -1)
                             }
                         ) { _, amount -> dragged += amount }
-                    }
-            )
+                    },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    placeholder = { Text("Search or type an address") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(50),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                        unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
+                    keyboardActions = KeyboardActions(onGo = { editing = false; focus.clearFocus(); browser.go(typed.text) }),
+                    leadingIcon = {
+                        val secure = tab.url.startsWith("https://")
+                        IconButton(onClick = { if (tab.url.startsWith("http")) panel = Panel.SITE }) {
+                            Icon(
+                                when {
+                                    !tab.url.startsWith("http") -> Lucide.Globe
+                                    secure -> Lucide.Lock
+                                    else -> Lucide.LockOpen
+                                },
+                                contentDescription = if (secure) "Site settings, connection encrypted" else "Site settings, connection not encrypted",
+                                tint = if (tab.url.startsWith("http://")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    },
+                    trailingIcon = {
+                        when {
+                            editing && typed.text.isNotEmpty() ->
+                                IconButton(onClick = { typed = TextFieldValue("") }) { Icon(Lucide.X, contentDescription = "Clear address") }
+                            !editing && tab.url.isNotEmpty() ->
+                                IconButton(onClick = { if (loading) tab.web?.stopLoading() else tab.web?.reload() }) {
+                                    Icon(if (loading) Lucide.X else Lucide.RotateCw, contentDescription = if (loading) "Stop" else "Reload", modifier = Modifier.size(18.dp))
+                                }
+                        }
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).onFocusChanged { editing = it.isFocused }
+                )
+            }
             if (editing && prefs.suggestFromHistory && !browser.incognito) {
                 val bookmarks = remember { browser.store.bookmarks().map { it.url to it.title } }
                 val history = remember { browser.store.history().map { it.url to it.title } }
-                BrowserRules.suggest(typed, bookmarks, history).forEach { (url, title) ->
-                    Column(Modifier.fillMaxWidth().clickable { editing = false; browser.go(url) }.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                BrowserRules.suggest(typed.text, bookmarks, history).forEach { (url, title) ->
+                    Column(Modifier.fillMaxWidth().clickable { editing = false; focus.clearFocus(); browser.go(url) }.padding(horizontal = 20.dp, vertical = 6.dp)) {
                         Text(title.ifBlank { url }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(url, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-            if (loading) LinearProgressIndicator(progress = { tab.progress / 100f }, modifier = Modifier.fillMaxWidth())
+            if (loading) LinearProgressIndicator(progress = { tab.progress / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
+            else Spacer(Modifier.height(2.dp))
             if (finding) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -193,20 +287,19 @@ internal fun BrowserScreen(browser: BrowserActivity) {
                     }
                 }
                 if (tab.url.isEmpty()) StartPage(browser)
+                val shown = tab.found.count { !(prefs.hideSmallFiles && BrowserRules.isSmall(it.kind, it.size)) }
+                FilesPill(tab, shown, shown > 0 && !editing, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) {
+                    browser.measure(tab); browser.scan(tab); panel = Panel.FOUND
+                }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { tab.web?.goBack() }, enabled = tab.canBack) { Icon(Lucide.ArrowLeft, contentDescription = "Back") }
                 IconButton(onClick = { tab.web?.goForward() }, enabled = tab.canForward) { Icon(Lucide.ArrowRight, contentDescription = "Forward") }
-                IconButton(onClick = { if (loading) tab.web?.stopLoading() else tab.web?.reload() }) {
-                    Icon(if (loading) Lucide.X else Lucide.RotateCw, contentDescription = if (loading) "Stop" else "Reload")
-                }
-                IconButton(onClick = { browser.measure(tab); panel = Panel.FOUND }) {
-                    BadgedBox(badge = { if (tab.found.isNotEmpty()) Badge { Text(tab.found.size.toString()) } }) {
-                        Icon(Lucide.Download, contentDescription = "Found files: ${tab.found.size}")
-                    }
-                }
-                TextButton(onClick = { panel = Panel.TABS }) { Text("Tabs ${browser.tabs.size}") }
+                IconButton(onClick = { browser.goHome(tab) }) { Icon(Lucide.House, contentDescription = "Home") }
+                IconButton(onClick = { browser.newTab(null) }) { Icon(Lucide.Plus, contentDescription = "New tab") }
+                IconButton(onClick = { browser.snapshot(tab); panel = Panel.TABS }) { TabCount(browser.tabs.size, browser.incognito) }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Lucide.EllipsisVertical, contentDescription = "Browser menu") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -218,7 +311,7 @@ internal fun BrowserScreen(browser: BrowserActivity) {
                         if (!browser.incognito && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                             item("New incognito window") { BrowserActivity.openIncognito(browser) }
                         }
-                        item("Home") { tab.url = ""; tab.title = ""; tab.web?.loadUrl("about:blank") }
+                        item("Files on this page (${tab.found.size})") { browser.measure(tab); browser.scan(tab); panel = Panel.FOUND }
                         if (tab.url.startsWith("http")) {
                             if (!browser.incognito) item("Bookmark") { browser.store.bookmark(tab.url, tab.title); browser.toast("Bookmarked") }
                             item("Share") { browser.share(tab.url) }
@@ -239,8 +332,12 @@ internal fun BrowserScreen(browser: BrowserActivity) {
     }
 
     when (panel) {
-        Panel.FOUND -> FoundSheet(browser, tab, onClose = { panel = null }, onStart = { panel = null; start(it) })
-        Panel.TABS -> TabsDialog(browser) { panel = null }
+        Panel.FOUND -> FoundSheet(
+            browser, tab,
+            onClose = { panel = null },
+            onStart = { panel = null; start(it) },
+            onStream = { streamFile = it }
+        )
         Panel.SITE -> SiteDialog(browser, tab) { panel = null }
         else -> Unit
     }
@@ -322,6 +419,14 @@ internal fun BrowserScreen(browser: BrowserActivity) {
         )
     }
 
+    streamFile?.let { file ->
+        StreamSheet(browser, tab, file, close = { streamFile = null }) { name, choice ->
+            streamFile = null
+            panel = null
+            browser.download(listOf(FoundFile(file.url, "stream", name, referer = file.referer)), choice)
+        }
+    }
+
     quality?.let { files ->
         AlertDialog(
             onDismissRequest = { quality = null },
@@ -369,102 +474,382 @@ private fun StartPage(browser: BrowserActivity) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The address as a person reads it: no scheme, no trailing slash. */
+private fun shownAddress(url: String) =
+    url.removePrefix("https://").removePrefix("http://").removePrefix("www.").trimEnd('/')
+
+private fun kindIcon(kind: String): ImageVector = when (kind) {
+    "stream" -> Lucide.Tv
+    "video" -> Lucide.Film
+    "audio" -> Lucide.Music
+    "image" -> Lucide.Image
+    else -> Lucide.File
+}
+
+private fun clock(seconds: Double): String {
+    val s = seconds.toLong()
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+}
+
+/** One line under a found file: what it is, how big, how sharp, where from. */
+private fun details(file: FoundFile, pageHost: String): String {
+    val host = android.net.Uri.parse(file.url).host.orEmpty().removePrefix("www.")
+    return listOfNotNull(
+        when (file.kind) { "stream" -> "Stream"; else -> file.kind.replaceFirstChar { it.uppercase() } },
+        file.size.takeIf { it > 0 }?.let { formatBytes(it) },
+        file.height.takeIf { it > 0 }?.let { "${it}p" },
+        file.variants.size.takeIf { it > 1 }?.let { "$it qualities" },
+        file.seconds.takeIf { it > 0 }?.let { clock(it) },
+        host.takeIf { it.isNotEmpty() && it != pageHost.removePrefix("www.") }
+    ).joinToString(" · ")
+}
+
 @Composable
-private fun FoundSheet(browser: BrowserActivity, tab: Tab, onClose: () -> Unit, onStart: (List<FoundFile>) -> Unit) {
+private fun TabCount(count: Int, incognito: Boolean) {
+    Box(
+        Modifier.size(22.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(5.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            if (count > 99) "99+" else count.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = if (incognito) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+/** The floating button over the page that opens the list of found files. */
+@Composable
+private fun FilesPill(tab: Tab, count: Int, visible: Boolean, modifier: Modifier, open: () -> Unit) {
+    val best = tab.found.maxOfOrNull { it.height } ?: 0
+    AnimatedVisibility(visible, modifier, slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
+    Surface(
+        onClick = open,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shadowElevation = 6.dp
+    ) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Lucide.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "Files · $count" + if (best > 0) " · up to ${best}p" else "",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+    }
+}
+}
+
+/** A found file's picture, or its kind's icon while there is none. */
+@Composable
+private fun Preview(browser: BrowserActivity, tab: Tab, file: FoundFile, size: Dp) {
+    val image = file.thumb ?: if (file.kind == "stream") tab.poster else null
+    val video = file.url.takeIf { image == null && file.kind == "video" }
+    val picture by produceState<ImageBitmap?>(null, image, video) {
+        value = browser.previews.load(image, video, file.referer ?: tab.url, browser.agent)
+    }
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        picture?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            ?: Icon(kindIcon(file.kind), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (picture != null && file.kind in setOf("video", "stream")) {
+            Box(
+                Modifier.size(22.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Lucide.Play, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(12.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun FoundSheet(
+    browser: BrowserActivity,
+    tab: Tab,
+    onClose: () -> Unit,
+    onStart: (List<FoundFile>) -> Unit,
+    onStream: (FoundFile) -> Unit
+) {
     var filter by remember { mutableStateOf("all") }
     var showSmall by remember { mutableStateOf(false) }
     val picked = remember { mutableStateListOf<String>() }
+    val selecting = picked.isNotEmpty()
     LaunchedEffect(tab.found.size) { browser.measure(tab) }
 
     val ofKind = tab.found.filter { filter == "all" || it.kind == filter }
     val hidden = if (browser.prefs.hideSmallFiles && !showSmall) ofKind.count { BrowserRules.isSmall(it.kind, it.size) } else 0
-    val rows = if (hidden == 0) ofKind else ofKind.filterNot { BrowserRules.isSmall(it.kind, it.size) }
+    // Streams and videos first, sharpest first: what people come for.
+    val order = listOf("stream", "video", "audio", "file", "image")
+    val rows = (if (hidden == 0) ofKind else ofKind.filterNot { BrowserRules.isSmall(it.kind, it.size) })
+        .sortedWith(compareBy<FoundFile> { order.indexOf(it.kind).let { i -> if (i < 0) order.size else i } }.thenByDescending { it.height })
+    val hasVideo = tab.found.any { it.kind == "video" || it.kind == "stream" }
+
+    fun toggle(file: FoundFile) {
+        if (file.url in picked) picked.remove(file.url)
+        else if (picked.size < MAX_BATCH) picked.add(file.url)
+        else browser.toast("Up to $MAX_BATCH files at once")
+    }
 
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Text("Files: ${tab.found.size} found on this page", style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (listOf("all") + tab.found.map { it.kind }.distinct()).forEach { kind ->
-                    val count = if (kind == "all") tab.found.size else tab.found.count { it.kind == kind }
-                    FilterChip(selected = filter == kind, onClick = { filter = kind }, label = { Text("${kind.replaceFirstChar { it.uppercase() }} $count") })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (selecting) "${picked.size} selected" else "Files on this page", style = MaterialTheme.typography.titleLarge)
+                    Text(shownAddress(tab.url).substringBefore('/'), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { browser.scan(tab); browser.measure(tab); browser.toast("Looking again") }) {
+                    Icon(Lucide.RefreshCw, contentDescription = "Look for files again")
                 }
             }
-            if (rows.isEmpty()) Text("Nothing here yet. Play the video, or scan again.", Modifier.padding(vertical = 24.dp))
-            LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                items(rows, key = { it.url }) { file ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = file.url in picked,
-                            onCheckedChange = { on ->
-                                if (!on) picked.remove(file.url)
-                                else if (picked.size < MAX_BATCH) picked.add(file.url)
-                                else browser.toast("Up to $MAX_BATCH files at once")
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (listOf("all") + tab.found.map { it.kind }.distinct()).forEach { kind ->
+                    val count = if (kind == "all") tab.found.size else tab.found.count { it.kind == kind }
+                    val label = if (kind == "all") "All" else kind.replaceFirstChar { it.uppercase() }
+                    FilterChip(selected = filter == kind, onClick = { filter = kind }, label = { Text("$label $count") })
+                }
+            }
+            LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                if (hasVideo && tab.url.startsWith("http") && !selecting) {
+                    item(key = "page") {
+                        Surface(
+                            onClick = { onStart(listOf(FoundFile(tab.url, "stream", referer = tab.url))) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                        ) {
+                            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Preview(browser, tab, FoundFile(tab.url, "stream"), 56.dp)
+                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                    Text("Best quality from this page", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        tab.title.ifBlank { shownAddress(tab.url) },
+                                        style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text("The downloader reads the page and picks its sharpest video", style = MaterialTheme.typography.labelSmall)
+                                }
+                                Icon(Lucide.Download, contentDescription = null)
                             }
-                        )
-                        Column(Modifier.weight(1f).clickable { onStart(listOf(file)) }.padding(vertical = 8.dp)) {
-                            Text(file.name ?: nameOf(file.url), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                file.kind + if (file.size > 0) " · ${formatBytes(file.size)}" else "",
-                                style = MaterialTheme.typography.bodySmall
-                            )
                         }
-                        TextButton(onClick = { browser.copy(file.url) }) { Text("Copy") }
-                        IconButton(onClick = { picked.remove(file.url); tab.found.remove(file) }) {
-                            Icon(Lucide.X, contentDescription = "Remove from the list")
+                    }
+                }
+                if (rows.isEmpty()) {
+                    item(key = "empty") {
+                        Text("Nothing here yet. Play the video, then look again.", Modifier.padding(vertical = 24.dp))
+                    }
+                }
+                items(rows, key = { it.url }) { file ->
+                    var more by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .combinedClickable(
+                                onClick = {
+                                    when {
+                                        selecting -> toggle(file)
+                                        file.kind == "stream" -> onStream(file)
+                                        else -> onStart(listOf(file))
+                                    }
+                                },
+                                onLongClick = { toggle(file) }
+                            )
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (selecting) Checkbox(checked = file.url in picked, onCheckedChange = { toggle(file) })
+                        Preview(browser, tab, file, 56.dp)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(
+                                file.title ?: file.name ?: nameOf(file.url),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(details(file, tab.pageHost), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Box {
+                            IconButton(onClick = { more = true }) { Icon(Lucide.EllipsisVertical, contentDescription = "More for this file") }
+                            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                                DropdownMenuItem(text = { Text("Download") }, onClick = { more = false; if (file.kind == "stream") onStream(file) else onStart(listOf(file)) })
+                                DropdownMenuItem(text = { Text("Select") }, onClick = { more = false; toggle(file) })
+                                DropdownMenuItem(text = { Text("Copy link") }, onClick = { more = false; browser.copy(file.url) })
+                                DropdownMenuItem(text = { Text("Open in new tab") }, onClick = { more = false; onClose(); browser.newTab(file.url) })
+                                DropdownMenuItem(text = { Text("Remove from list") }, onClick = { more = false; picked.remove(file.url); tab.found.remove(file) })
+                            }
                         }
                     }
                 }
             }
             if (hidden > 0 || showSmall) {
                 TextButton(onClick = { showSmall = !showSmall }) {
-                    Text(if (showSmall) "Hide small files again" else "Show $hidden hidden small files")
+                    Text(if (showSmall) "Hide small files again" else "Show $hidden small files")
                 }
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { tab.found.clear(); picked.clear(); tab.web?.reload(); onClose() }) { Text("Scan again") }
-                TextButton(onClick = { tab.found.clear(); picked.clear() }) { Text("Clear") }
-                TextButton(onClick = { picked.clear(); rows.take(MAX_BATCH).forEach { picked.add(it.url) } }) { Text("Select all") }
-                TextButton(
-                    onClick = { onStart(tab.found.filter { it.url in picked }) },
-                    enabled = picked.isNotEmpty()
-                ) {
-                    val total = tab.found.filter { it.url in picked }.sumOf { it.size }
-                    Text("Download (${picked.size})" + if (total > 0) " ${formatBytes(total)}" else "")
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (selecting) {
+                    TextButton(onClick = { picked.clear() }) { Text("Cancel") }
+                    TextButton(onClick = { picked.clear(); rows.take(MAX_BATCH).forEach { picked.add(it.url) } }) { Text("All") }
+                    Spacer(Modifier.weight(1f))
+                    val chosen = tab.found.filter { it.url in picked }
+                    val total = chosen.sumOf { it.size }
+                    Button(onClick = { onStart(chosen) }) {
+                        Text("Download ${picked.size}" + if (total > 0) " · ${formatBytes(total)}" else "")
+                    }
+                } else {
+                    TextButton(onClick = { tab.found.clear(); tab.children.clear() }) { Text("Clear list") }
+                    Spacer(Modifier.weight(1f))
+                    Text("Hold a file to pick several", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     }
 }
 
+/**
+ * A stream before it is saved: the qualities its playlist offers with their bit rates, a name
+ * for the file, and the link. The download takes the chosen quality as a ceiling, so the
+ * separate audio track of the playlist comes along.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TabsDialog(browser: BrowserActivity, close: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text("Tabs") },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                items(browser.tabs.toList()) { each ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(
-                            Modifier.weight(1f).clickable { browser.select(browser.tabs.indexOf(each)); close() }.padding(vertical = 8.dp)
-                        ) {
-                            Text(
-                                each.title.ifBlank { each.url.ifBlank { "New tab" } },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = if (each === browser.tab) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (each.url.isNotEmpty()) Text(each.url, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun StreamSheet(browser: BrowserActivity, tab: Tab, file: FoundFile, close: () -> Unit, start: (String, String) -> Unit) {
+    var name by remember { mutableStateOf(tab.title.ifBlank { nameOf(file.url).substringBeforeLast('.') }) }
+    val options = buildList {
+        val best = file.variants.firstOrNull()
+        fun rate(bandwidth: Long) = if (bandwidth > 0) " · %.1f Mbps".format(bandwidth / 1_000_000.0) else ""
+        add("best" to ("Best available" + (best?.let { b -> b.height.takeIf { it > 0 }?.let { " · ${it}p" }.orEmpty() + rate(b.bandwidth) } ?: "")))
+        if (file.variants.isNotEmpty()) {
+            file.variants.drop(1).filter { it.height > 0 }.distinctBy { it.height }.forEach { v ->
+                add(v.height.toString() to "${v.height}p${rate(v.bandwidth)}")
+            }
+        } else {
+            listOf("1080", "720", "480").forEach { add(it to "Up to ${it}p") }
+        }
+        add("audio" to "Audio only")
+    }
+    var choice by remember { mutableStateOf("best") }
+    ModalBottomSheet(onDismissRequest = close) {
+        Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Preview(browser, tab, file, 72.dp)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Save stream", style = MaterialTheme.typography.titleLarge)
+                    Text(details(file, tab.pageHost), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("File name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+            )
+            Text("Quality", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            options.forEach { (value, label) ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { choice = value }.padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = choice == value, onClick = { choice = value })
+                    Text(label)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { browser.copy(file.url) }) {
+                    Icon(Lucide.Copy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Copy link")
+                }
+                Spacer(Modifier.weight(1f))
+                Button(onClick = { start(name.trim().ifBlank { "video" }, choice) }) { Text("Download") }
+            }
+        }
+    }
+}
+
+/** Every open tab as a card with a picture of its page. */
+@Composable
+private fun TabsScreen(browser: BrowserActivity, close: () -> Unit) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.safeDrawingPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = close) { Icon(Lucide.ArrowLeft, contentDescription = "Back to the page") }
+                Text(
+                    (if (browser.incognito) "Incognito tabs" else "Tabs") + " · ${browser.tabs.size}",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                if (browser.closed.isNotEmpty()) TextButton(onClick = { browser.reopenClosed(); close() }) { Text("Reopen") }
+                TextButton(onClick = { browser.closeAll(); close() }) { Text("Close all") }
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(160.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                gridItems(browser.tabs.toList(), key = { System.identityHashCode(it) }) { each ->
+                    val chosen = each === browser.tab
+                    Surface(
+                        onClick = { browser.select(browser.tabs.indexOf(each)); close() },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.border(
+                            if (chosen) 2.dp else 0.dp,
+                            if (chosen) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                            RoundedCornerShape(14.dp)
+                        )
+                    ) {
+                        Column {
+                            Row(Modifier.padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    each.title.ifBlank { shownAddress(each.url).ifBlank { "New tab" } },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(onClick = { browser.closeTab(browser.tabs.indexOf(each)) }, modifier = Modifier.size(36.dp)) {
+                                    Icon(Lucide.X, contentDescription = "Close tab", modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Box(
+                                Modifier.fillMaxWidth().aspectRatio(0.75f).background(MaterialTheme.colorScheme.surface),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                each.shot?.let {
+                                    Image(it, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                                } ?: Icon(Lucide.Globe, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (each.found.isNotEmpty()) {
+                                    Text(
+                                        "${each.found.size} files",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                                            .clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primaryContainer)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                         }
-                        IconButton(onClick = { browser.closeTab(browser.tabs.indexOf(each)) }) { Icon(Lucide.X, contentDescription = "Close tab") }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { browser.newTab(null); close() }) { Text("New tab") } },
-        dismissButton = { TextButton(onClick = { browser.closeAll(); close() }) { Text("Close all") } }
-    )
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
+                Button(onClick = { browser.newTab(null); close() }) {
+                    Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("New tab")
+                }
+            }
+        }
+    }
 }
 
 @Composable

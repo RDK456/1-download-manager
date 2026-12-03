@@ -171,6 +171,7 @@ fun MenuBar(
                             }
 
                             "Tools" -> {
+                                MenuItem("Browser") { open = null; DesktopBrowserState.open = true }
                                 MenuItem("Create torrent...") { open = null; onCreateTorrent() }
                                 MenuItem("Download history") { open = null; showUsage = true }
                                 if (AutoStart.available()) {

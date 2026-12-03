@@ -298,7 +298,58 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
   if (message && message.type === "dlm-toast") notify(message.text);
+  // The popup's file list: only the top page answers, so frames do not race it.
+  if (message && message.type === "scan-page" && window === window.top) {
+    sendResponse(scanPage());
+    return false;
+  }
 });
+
+/**
+ * What the page itself shows, beside what the network saw: its title and picture, video
+ * posters and sources, pictures at full size (largest srcset entry), and links to files.
+ */
+function scanPage() {
+  const seen = new Set();
+  const items = [];
+  const abs = (u) => { try { return new URL(u, location.href).href; } catch (e) { return ""; } };
+  const add = (url, kind, name, thumb, height) => {
+    url = abs(url);
+    if (!/^https?:/i.test(url) || seen.has(url) || items.length >= 150) return;
+    seen.add(url);
+    items.push({ url, kind, name: (name || "").trim().slice(0, 120), thumb: thumb ? abs(thumb) : "", height: height || 0 });
+  };
+  const meta = (p) => (document.querySelector(`meta[property="${p}"],meta[name="${p}"]`) || {}).content || "";
+  const poster = abs(meta("og:image") || meta("twitter:image") || "");
+  const biggest = (img) => {
+    let best = img.currentSrc || img.src, width = 0;
+    (img.srcset || "").split(",").forEach((part) => {
+      const [src, w] = part.trim().split(/\s+/);
+      const n = parseInt(w) || 0;
+      if (src && n > width) { width = n; best = src; }
+    });
+    return best;
+  };
+  document.querySelectorAll("video").forEach((v) => {
+    const sources = [v.currentSrc, v.src, ...[...v.querySelectorAll("source")].map((s) => s.src)];
+    sources.forEach((src) => { if (src && !src.startsWith("blob:")) add(src, "Video", document.title, v.poster || poster, v.videoHeight); });
+  });
+  document.querySelectorAll("audio").forEach((a) => {
+    [a.currentSrc, a.src].forEach((src) => { if (src && !src.startsWith("blob:")) add(src, "Audio", document.title, poster, 0); });
+  });
+  const ogVideo = meta("og:video:secure_url") || meta("og:video:url") || meta("og:video");
+  if (ogVideo) add(ogVideo, "Video", meta("og:title") || document.title, poster, 0);
+  document.querySelectorAll("img").forEach((img) => {
+    if (img.naturalWidth >= 200 && img.naturalHeight >= 200) {
+      const src = biggest(img);
+      add(src, "Image", img.alt, src, img.naturalHeight);
+    }
+  });
+  document.querySelectorAll("a[href]").forEach((a) => {
+    if (looksLikeFile(a.href)) add(a.href, "File", a.textContent, "", 0);
+  });
+  return { title: document.title, poster, hasVideo: document.querySelector("video") !== null, items };
+}
 
 /** The download arrow as SVG elements, Trusted-Types safe. */
 function downloadIcon() {

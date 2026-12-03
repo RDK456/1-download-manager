@@ -376,7 +376,9 @@ data class YtDlpRequest(
      * dialog is not the only way into the queue.
      */
     val videoFormatId: String? = null,
-    val audioFormatId: String? = null
+    val audioFormatId: String? = null,
+    /** What the page sent (Referer, Cookie): many hosts refuse a stream without them. */
+    val headers: Map<String, String> = emptyMap()
 )
 
 /** Result of a yt-dlp run. */
@@ -456,6 +458,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
                 choice = com.downloadhub.core.StreamChoice(video, audio),
                 targetDir = targetDir,
                 audioOnly = request.audioOnly,
+                headers = request.headers,
                 onProgress = onProgress
             )
         }
@@ -465,6 +468,8 @@ class YtDlpEngine(private val tools: YtDlpTools) {
         // here, rather than at startup, means the first run of the app costs nothing
         // and only the users who actually need the extra formats pay the 100 MB.
         val needsFfmpeg = request.audioOnly || request.maxHeight == null
+        // No ceiling asked for is "best", not 1080p: the selector below used to cap every
+        // such download at 1080 even when the page offered more.
         if (needsFfmpeg && !tools.ensureFfmpeg(blocking = true) && !tools.ffmpegReady) {
             return YtDlpResult(
                 false,
@@ -500,7 +505,8 @@ class YtDlpEngine(private val tools: YtDlpTools) {
             args.add(request.audioFormat.ifBlank { "m4a" })
         } else {
             args.add("-f")
-            args.add("bestvideo[height<=${request.maxHeight ?: 1080}]+bestaudio/best[height<=${request.maxHeight ?: 1080}]/best")
+            val cap = request.maxHeight?.let { "[height<=$it]" }.orEmpty()
+            args.add("bestvideo$cap+bestaudio/best$cap/best")
             args.add("--merge-output-format")
             args.add("mp4")
         }
@@ -508,6 +514,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
         // downloaded playlist a library rather than a folder of numbered files.
         args.add("--embed-metadata")
         if (request.audioOnly) args.add("--embed-thumbnail")
+        args += headerArgs(request.headers)
         args.add(request.url)
 
         // One runner for every download: it consumes output on its own thread while
@@ -608,6 +615,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
         choice: com.downloadhub.core.StreamChoice,
         targetDir: File,
         audioOnly: Boolean = false,
+        headers: Map<String, String> = emptyMap(),
         onProgress: (Int, String) -> Unit
     ): YtDlpResult {
         if (!tools.available) return YtDlpResult(false, "yt-dlp is not installed")
@@ -643,6 +651,7 @@ class YtDlpEngine(private val tools: YtDlpTools) {
         // file, which is what makes a downloaded playlist a library rather than a
         // folder of "videoplayback" files. Needs ffmpeg, which is guaranteed above.
         args += listOf("--embed-metadata", "--embed-thumbnail")
+        args += headerArgs(headers)
         args += url
         return runStreaming(args, targetDir, onProgress)
     }
@@ -669,6 +678,19 @@ class YtDlpEngine(private val tools: YtDlpTools) {
                     "video and audio."
             )
         return downloadChoice(url, com.downloadhub.core.StreamChoice(single, null), targetDir, onProgress = onProgress)
+    }
+
+    /** `--add-header` for each header, plus an Origin matching the Referer when none is given. */
+    private fun headerArgs(headers: Map<String, String>): List<String> {
+        val clean = headers.filter { (k, v) -> k.isNotBlank() && v.none { it == '\n' || it == '\r' } && k.none { it == '\n' || it == '\r' } }
+        val out = clean.flatMap { (k, v) -> listOf("--add-header", "$k:$v") }.toMutableList()
+        val referer = clean.entries.firstOrNull { it.key.equals("Referer", true) }?.value
+        if (referer != null && clean.keys.none { it.equals("Origin", true) }) {
+            runCatching { java.net.URI(referer) }.getOrNull()?.takeIf { it.scheme != null && it.host != null }?.let {
+                out += listOf("--add-header", "Origin:${it.scheme}://${it.host}" + if (it.port > 0) ":${it.port}" else "")
+            }
+        }
+        return out
     }
 
     /**

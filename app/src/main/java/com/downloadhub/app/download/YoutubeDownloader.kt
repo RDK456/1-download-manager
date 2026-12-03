@@ -194,9 +194,20 @@ class YoutubeDownloader(
     suspend fun download(item: DownloadEntity, serviceScope: CoroutineScope) = withContext(Dispatchers.IO) {
         updateYtDlpIfNeeded()
         ensureInitialized()
-        val info = YoutubeDL.getInstance().getInfo(item.url)
-        val title = info.title?.takeIf { it.isNotBlank() } ?: "youtube-video"
-        val videoId = info.id?.takeIf { it.isNotBlank() }
+        val info = YoutubeDL.getInstance().getInfo(
+            YoutubeDLRequest(item.url).apply {
+                addOption("--no-playlist")
+                addBrowserHeaders(item)
+            }
+        )
+        // A bare stream address has no title of its own ("index", "master"); the name the
+        // browser gave it (the page title) is the better one.
+        val direct = Regex("""\.(m3u8|mpd|mp4|webm|mkv|mov|m4v)$""", RegexOption.IGNORE_CASE).containsMatchIn(item.url.substringBefore('?'))
+        val generic = direct || info.extractorKey.equals("Generic", ignoreCase = true) ||
+            (info.id != null && info.title == info.id)
+        val given = item.fileName.takeIf { generic && it.isNotBlank() && it != "youtube-video" }
+        val title = given ?: info.title?.takeIf { it.isNotBlank() } ?: "youtube-video"
+        val videoId = info.id?.takeIf { it.isNotBlank() && given == null && !generic }
         val baseName = if (videoId == null) title else "$title [$videoId]"
         val fileName = LinkParser.sanitizeFileName(baseName)
         val estimatedTotal = estimateTotal(info.fileSize, info.fileSizeApproximate)
@@ -224,7 +235,7 @@ class YoutubeDownloader(
             addOption("--concurrent-fragments", "4")
             addOption("--socket-timeout", "30")
             addOption("--paths", workDirectory.absolutePath)
-            item.userAgent?.let { addOption("--user-agent", it) }
+            addBrowserHeaders(item)
             applyFormatSelection(this, item)
         }
 
@@ -314,6 +325,23 @@ class YoutubeDownloader(
     }
 
     /**
+     * Sends what the browser sent: its agent, the page as Referer and Origin, and the site's
+     * cookies. Without them many hosts answer a stream with 403.
+     */
+    private fun YoutubeDLRequest.addBrowserHeaders(item: DownloadEntity) {
+        item.userAgent?.takeIf { it.isNotBlank() }?.let { addOption("--user-agent", it) }
+        val headers = com.downloadhub.core.HttpRequestOptions.parseHeaders(item.requestHeaders.orEmpty())
+        headers.forEach { (name, value) -> addOption("--add-header", "$name:$value") }
+        val referer = headers.entries.firstOrNull { it.key.equals("Referer", true) }?.value
+        if (referer != null && headers.keys.none { it.equals("Origin", true) }) {
+            runCatching { java.net.URI(referer) }.getOrNull()?.takeIf { it.scheme != null && it.host != null }?.let {
+                addOption("--add-header", "Origin:${it.scheme}://${it.host}" + if (it.port > 0) ":${it.port}" else "")
+            }
+        }
+        item.cookies?.takeIf { it.isNotBlank() && '\n' !in it }?.let { addOption("--add-header", "Cookie:$it") }
+    }
+
+    /**
      * Saves the resolved thumbnail URL, its cached copy, and the media duration.
      * Failures are ignored: artwork is a nicety, never a reason to fail a download.
      */
@@ -396,7 +424,8 @@ class YoutubeDownloader(
             return
         }
 
-        val height = quality.maxHeight
+        // A stream's own quality (540, 900...) is a ceiling too, not only the listed ones.
+        val height = quality.maxHeight ?: item.quality?.toIntOrNull()
         val selector = if (height == null) {
             "bestvideo+bestaudio/best"
         } else {

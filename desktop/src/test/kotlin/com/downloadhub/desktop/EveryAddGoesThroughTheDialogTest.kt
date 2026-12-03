@@ -78,8 +78,9 @@ class EveryAddGoesThroughTheDialogTest {
             "and the fallback is not unconditional - it applies only before the window " +
                 "exists, " +
                 "or when an older extension build already carried a quality (that " +
-                "pick is the user's answer, so there is nothing left to ask):\n$body",
-            body.contains("if (review != null && !request.chosen) {")
+                "pick is the user's answer, so there is nothing left to ask), or when the " +
+                "user pressed Download on a file in the app's own browser:\n$body",
+            body.contains("if (review != null && !request.chosen && !direct) {")
         )
     }
 

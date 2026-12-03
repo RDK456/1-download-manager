@@ -34,6 +34,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +48,7 @@ import com.downloadhub.app.data.model.ThemeMode
 import com.downloadhub.app.ui.theme.DownloadHubTheme
 import com.downloadhub.core.BrowserRules
 import com.downloadhub.core.Browsing
+import com.downloadhub.core.Hls
 import com.downloadhub.core.PopupDecision
 import java.io.File
 import java.net.HttpURLConnection
@@ -56,11 +61,50 @@ private const val MAX_TABS = 50
 
 /** Pages kept loaded; older tabs sleep and reload when opened again. */
 private const val MAX_AWAKE = 8
-private const val MAX_FOUND = 100
+private const val MAX_FOUND = 150
 
-internal class FoundFile(val url: String, val kind: String, val name: String? = null, val mime: String? = null) {
+/** Collects media, pictures and file links from the page; returns JSON. */
+private val SCAN_SCRIPT = """
+(function(){
+var out=[],seen={};
+function abs(u){try{return new URL(u,location.href).href}catch(e){return ''}}
+function add(u,k,n,t,h){u=abs(u);if(!/^https?:/.test(u)||seen[u])return;seen[u]=1;out.push({u:u,k:k,n:n||'',t:t?abs(t):'',h:h||0});}
+function meta(p){var m=document.querySelector('meta[property="'+p+'"],meta[name="'+p+'"]');return m&&m.content||''}
+function biggest(i){var b=i.currentSrc||i.src,bw=0;(i.srcset||'').split(',').forEach(function(p){var q=p.trim().split(/\s+/),w=parseInt(q[1])||0;if(q[0]&&w>bw){bw=w;b=q[0]}});return b}
+var poster=meta('og:image')||meta('twitter:image');
+document.querySelectorAll('video').forEach(function(v){var t=v.poster||poster,s=[v.currentSrc,v.src];
+v.querySelectorAll('source').forEach(function(x){s.push(x.src)});
+s.forEach(function(x){if(x&&x.indexOf('blob:')!==0)add(x,'video',document.title,t,v.videoHeight)})});
+document.querySelectorAll('audio').forEach(function(a){[a.currentSrc,a.src].forEach(function(x){if(x&&x.indexOf('blob:')!==0)add(x,'audio',document.title,poster,0)})});
+var ogv=meta('og:video:secure_url')||meta('og:video:url')||meta('og:video');if(ogv)add(ogv,'video',meta('og:title')||document.title,poster,0);
+document.querySelectorAll('img').forEach(function(i){if(i.naturalWidth>=200&&i.naturalHeight>=200){var s=biggest(i);add(s,'image',i.alt,s,i.naturalHeight)}});
+document.querySelectorAll('a[href]').forEach(function(a){var h=a.href.split(/[?#]/)[0].toLowerCase();
+if(/\.(zip|rar|7z|apk|xapk|iso|pdf|epub|mobi|cbz|exe|msi|dmg|deb|torrent|mp4|mkv|webm|mov|m4v|mp3|m4a|flac|wav|ogg|opus|tar|gz)$/.test(h))add(a.href,'link',(a.textContent||'').trim().slice(0,120),'',0)});
+return JSON.stringify({poster:poster?abs(poster):'',items:out.slice(0,150)});
+})()
+""".trimIndent()
+
+internal class FoundFile(
+    val url: String,
+    val kind: String,
+    val name: String? = null,
+    val mime: String? = null,
+    /** The Referer the page sent when it fetched this, which its server may insist on. */
+    val referer: String? = null
+) {
     var size by mutableStateOf(0L)
     var asked = false
+
+    /** What the page calls it (link text, alt text); shown, never used as the file name. */
+    var title by mutableStateOf<String?>(null)
+
+    /** A picture for the row: the image itself, or the video's poster. */
+    var thumb by mutableStateOf<String?>(null)
+    var height by mutableIntStateOf(0)
+
+    /** The qualities a stream offers, best first, once its playlist has been read. */
+    var variants by mutableStateOf<List<Hls.Variant>>(emptyList())
+    var seconds by mutableStateOf(0.0)
 }
 
 internal class Tab {
@@ -74,6 +118,15 @@ internal class Tab {
     val found = mutableStateListOf<FoundFile>()
     var blockedCount by mutableIntStateOf(0)
     var usedAt = 0L
+
+    /** The page's own picture (og:image), used as the poster for its streams. */
+    var poster by mutableStateOf<String?>(null)
+
+    /** Single-quality playlists already offered through their master playlist. */
+    val children = mutableSetOf<String>()
+
+    /** A small picture of the page for the tab switcher. */
+    var shot by mutableStateOf<ImageBitmap?>(null)
 
     /** The http address being tried as https, to fall back to once if that fails. */
     var upgradedFrom: String? = null
@@ -138,6 +191,8 @@ open class BrowserActivity : ComponentActivity() {
     private val hostsFile get() = File(filesDir, "blocked-hosts.txt")
 
     internal val tab: Tab? get() = tabs.getOrNull(current)
+    internal val previews = BrowserPreviews(this)
+    internal val agent: String get() = tab?.web?.settings?.userAgentString ?: WebSettings.getDefaultUserAgent(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -252,6 +307,7 @@ open class BrowserActivity : ComponentActivity() {
             toast("You have $MAX_TABS tabs open. Close some to open more.")
             return null
         }
+        if (!background) tab?.let(::snapshot)
         val added = Tab().apply { desktop = prefs.desktopSite; usedAt = System.currentTimeMillis() }
         tabs.add(added)
         wake(added)
@@ -262,6 +318,7 @@ open class BrowserActivity : ComponentActivity() {
 
     internal fun select(index: Int) {
         val chosen = tabs.getOrNull(index) ?: return
+        tab?.let(::snapshot)
         current = index
         chosen.usedAt = System.currentTimeMillis()
         if (chosen.web == null) {
@@ -288,6 +345,22 @@ open class BrowserActivity : ComponentActivity() {
         newTab(null)
     }
 
+    /** Draws the visible part of the page small, for the tab switcher. */
+    internal fun snapshot(tab: Tab) {
+        val web = tab.web ?: return
+        if (web.width <= 0 || web.height <= 0 || tab.url.isEmpty()) return
+        runCatching {
+            val scale = 0.3f
+            val height = minOf(web.height, (web.width * 1.4f).toInt())
+            val bitmap = Bitmap.createBitmap((web.width * scale).toInt(), (height * scale).toInt(), Bitmap.Config.RGB_565)
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.scale(scale, scale)
+            canvas.translate(-web.scrollX.toFloat(), -web.scrollY.toFloat())
+            web.draw(canvas)
+            tab.shot = bitmap.asImageBitmap()
+        }
+    }
+
     private fun sleep(tab: Tab) {
         tab.web?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
         tab.web = null
@@ -311,6 +384,16 @@ open class BrowserActivity : ComponentActivity() {
         }
         tab.url = url
         tab.web?.loadUrl(url)
+    }
+
+    /** The start page is about:blank underneath, and shows as an empty address. */
+    private fun blankless(url: String) = if (url == "about:blank") "" else url
+
+    internal fun goHome(tab: Tab) {
+        tab.title = ""
+        tab.found.clear()
+        tab.web?.loadUrl("about:blank")
+        tab.url = ""
     }
 
     internal fun go(text: String) {
@@ -428,26 +511,71 @@ open class BrowserActivity : ComponentActivity() {
     // --- found files and downloads --------------------------------------------
 
     private fun add(tab: Tab, file: FoundFile) {
+        if (file.url in tab.children) return
         if (tab.found.size < MAX_FOUND && tab.found.none { it.url == file.url }) tab.found.add(file)
     }
 
-    /** Asks the server how big each found file is, once, so small ones can be hidden. */
+    /** Opens [url] the way the page would: its agent, its Referer and the site's cookies. */
+    internal fun connect(url: String, method: String, agent: String, referer: String?): HttpURLConnection {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.requestMethod = method
+        connection.connectTimeout = 8_000
+        connection.readTimeout = 8_000
+        connection.setRequestProperty("User-Agent", agent)
+        referer?.takeIf { it.startsWith("http") }?.let { connection.setRequestProperty("Referer", it) }
+        CookieManager.getInstance().getCookie(url)?.let { connection.setRequestProperty("Cookie", it) }
+        return connection
+    }
+
+    /**
+     * Finds out what each found file is, once: its size, or for a stream the qualities its
+     * playlist offers. The single-quality playlists a master lists are then dropped, so the
+     * list shows one row per video and its download takes the best quality.
+     */
     internal fun measure(tab: Tab) {
         val agent = tab.web?.settings?.userAgentString ?: return
-        tab.found.filter { !it.asked && it.kind != "stream" && it.url.startsWith("http") }.forEach { file ->
+        tab.found.filter { !it.asked && it.url.startsWith("http") }.forEach { file ->
             file.asked = true
-            val cookie = CookieManager.getInstance().getCookie(file.url)
-            val referer = tab.url
+            val referer = file.referer ?: tab.url
+            val playlist = file.kind == "stream" && file.url.substringBefore('?').endsWith(".m3u8", true)
+            if (file.kind == "stream" && !playlist) return@forEach
             lifecycleScope.launch {
+                if (playlist) {
+                    val text = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val connection = connect(file.url, "GET", agent, referer)
+                            try {
+                                if (connection.responseCode !in 200..299) null
+                                // Playlists are small; a long reply is not one.
+                                else connection.inputStream.use { input ->
+                                    val buffer = ByteArray(512 * 1024)
+                                    var filled = 0
+                                    while (filled < buffer.size) {
+                                        val read = input.read(buffer, filled, buffer.size - filled)
+                                        if (read < 0) break
+                                        filled += read
+                                    }
+                                    String(buffer, 0, filled, Charsets.UTF_8)
+                                }
+                            } finally {
+                                connection.disconnect()
+                            }
+                        }.getOrNull()
+                    } ?: return@launch
+                    val variants = Hls.variants(text, file.url)
+                    if (variants == null) {
+                        file.seconds = Hls.duration(text)
+                    } else {
+                        file.variants = variants
+                        file.height = variants.firstOrNull()?.height ?: 0
+                        tab.children += variants.map { it.url }
+                        tab.found.removeAll { it !== file && it.url in tab.children }
+                    }
+                    return@launch
+                }
                 file.size = withContext(Dispatchers.IO) {
                     runCatching {
-                        val connection = URL(file.url).openConnection() as HttpURLConnection
-                        connection.requestMethod = "HEAD"
-                        connection.connectTimeout = 8_000
-                        connection.readTimeout = 8_000
-                        connection.setRequestProperty("User-Agent", agent)
-                        connection.setRequestProperty("Referer", referer)
-                        cookie?.let { connection.setRequestProperty("Cookie", it) }
+                        val connection = connect(file.url, "HEAD", agent, referer)
                         try {
                             if (connection.responseCode in 200..299) connection.contentLengthLong else 0L
                         } finally {
@@ -456,6 +584,43 @@ open class BrowserActivity : ComponentActivity() {
                     }.getOrDefault(0L).coerceAtLeast(0L)
                 }
             }
+        }
+    }
+
+    /**
+     * Reads the page itself for what the network alone misses: video and audio sources and
+     * their posters, the page's own og:video and og:image, pictures at full size, and links
+     * to files. Run when the page finishes, again a little later, and when the list opens.
+     */
+    internal fun scan(tab: Tab) {
+        val web = tab.web ?: return
+        if (!tab.url.startsWith("http")) return
+        web.evaluateJavascript(SCAN_SCRIPT) { result ->
+            if (tab.web !== web) return@evaluateJavascript
+            val json = runCatching { JSONObject(JSONArray("[$result]").getString(0)) }.getOrNull() ?: return@evaluateJavascript
+            json.optString("poster").takeIf { it.startsWith("http") }?.let { tab.poster = it }
+            val items = json.optJSONArray("items") ?: return@evaluateJavascript
+            for (i in 0 until minOf(items.length(), 150)) {
+                val item = items.optJSONObject(i) ?: continue
+                val url = item.optString("u").takeIf { it.startsWith("http") && it.length < 4096 } ?: continue
+                val kind = when (val k = item.optString("k")) {
+                    "link" -> Browsing.foundKind(url) ?: "file"
+                    "video", "audio", "image" -> k
+                    else -> continue
+                }
+                val thumb = item.optString("t").takeIf { it.startsWith("http") }
+                val known = tab.found.firstOrNull { it.url == url }
+                if (known != null) {
+                    if (known.thumb == null) known.thumb = thumb
+                    continue
+                }
+                add(tab, FoundFile(url, kind, referer = tab.url).also {
+                    it.title = item.optString("n").trim().takeIf { n -> n.isNotEmpty() }?.take(120)
+                    it.thumb = thumb
+                    it.height = item.optInt("h")
+                })
+            }
+            measure(tab)
         }
     }
 
@@ -469,7 +634,8 @@ open class BrowserActivity : ComponentActivity() {
                     kind = it.kind,
                     name = it.name ?: t.title.takeIf { _ -> it.kind == "stream" },
                     mime = it.mime,
-                    cookies = CookieManager.getInstance().getCookie(it.url)
+                    cookies = CookieManager.getInstance().getCookie(it.url),
+                    referer = it.referer?.takeIf { r -> r.startsWith("http") } ?: t.url.takeIf { u -> u.startsWith("http") }
                 )
             },
             referer = t.url.takeIf { it.startsWith("http") },
@@ -564,21 +730,36 @@ open class BrowserActivity : ComponentActivity() {
                     return WebResourceResponse("text/plain", "utf-8", "".byteInputStream())
                 }
                 val address = request.url.toString()
-                Browsing.foundKind(address)?.let { kind -> view.post { add(tab, FoundFile(address, kind)) } }
+                val headers = request.requestHeaders.orEmpty()
+                fun header(name: String) = headers.entries.firstOrNull { it.key.equals(name, true) }?.value
+                // Pictures come from reading the page, where their size is known; the network
+                // would offer every icon. A media element asks for a range of bytes, which
+                // finds videos whose address has no extension.
+                val kind = Browsing.foundKind(address)?.takeIf { it != "image" }
+                    ?: if (!request.isForMainFrame && header("Range")?.startsWith("bytes=0-") == true &&
+                        address.startsWith("http") && !host.endsWith("googlevideo.com") &&
+                        header("Accept")?.startsWith("image") != true
+                    ) "video" else null
+                if (kind != null) {
+                    val referer = header("Referer")
+                    view.post { add(tab, FoundFile(address, kind, referer = referer)) }
+                }
                 return null
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                tab.url = url
+                tab.url = blankless(url)
                 tab.pageHost = Uri.parse(url).host.orEmpty()
                 tab.found.clear()
+                tab.children.clear()
+                tab.poster = null
                 tab.failedUrl = null
                 tab.blockedCount = 0
                 tab.progress = 0
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-                tab.url = url
+                tab.url = blankless(url)
                 tab.canBack = view.canGoBack()
                 tab.canForward = view.canGoForward()
             }
@@ -589,6 +770,9 @@ open class BrowserActivity : ComponentActivity() {
                 tab.canBack = view.canGoBack()
                 tab.canForward = view.canGoForward()
                 if (prefs.saveHistory && url.startsWith("http") && url != tab.failedUrl) store.visit(url, tab.title)
+                scan(tab)
+                // Players often set their source a moment after the page loads.
+                view.postDelayed({ if (tab.web === view) scan(tab) }, 3_000)
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -668,7 +852,7 @@ open class BrowserActivity : ComponentActivity() {
         }
         web.setDownloadListener { address, _, disposition, mime, _ ->
             if (address.startsWith("http")) {
-                val file = FoundFile(address, "file", URLUtil.guessFileName(address, disposition, mime), mime)
+                val file = FoundFile(address, "file", URLUtil.guessFileName(address, disposition, mime), mime, tab.url)
                 add(tab, file)
                 offered = file
             } else {

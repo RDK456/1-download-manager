@@ -471,15 +471,55 @@ mediaApi.webRequest.onResponseStarted.addListener(
     if (!stream && size > 0 && size < 512 * 1024) return;
     const list = tabMedia.get(details.tabId) || [];
     if (list.some((m) => m.url === details.url)) return;
+    // A single quality of a playlist already listed through its master is not a new video.
+    if (list.some((m) => (m.children || []).includes(details.url))) return;
     const kind = stream ? "Stream" : /^audio\//i.test(type) || /\.(mp3|m4a|aac|flac|ogg|oga|opus|wav)$/i.test(url.pathname) ? "Audio" : "Video";
-    list.push({ url: details.url, kind, size });
-    tabMedia.set(details.tabId, list.slice(-25));
+    const item = { url: details.url, kind, size, page: details.documentUrl || details.initiator || "" };
+    list.push(item);
+    tabMedia.set(details.tabId, list.slice(-50));
     saveMedia();
     updateBadge(details.tabId);
+    if (kind === "Stream" && /mpegurl|\.m3u8$/i.test(type + " " + url.pathname)) readQualities(details.tabId, item);
   },
   { urls: ["<all_urls>"], types: ["media", "xmlhttprequest", "other"] },
   ["responseHeaders"]
 );
+
+/**
+ * Reads an HLS master playlist for its qualities, best first, and drops the single-quality
+ * playlists it names from the list: one row per video, downloaded at the best quality.
+ */
+async function readQualities(tabId, item) {
+  let text = "";
+  try {
+    const response = await fetch(item.url, { credentials: "include", cache: "force-cache" });
+    if (!response.ok) return;
+    text = (await response.text()).slice(0, 512 * 1024);
+  } catch (error) {
+    return;
+  }
+  if (!text.startsWith("#EXTM3U") || !text.includes("#EXT-X-STREAM-INF")) return;
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const variants = [];
+  lines.forEach((line, i) => {
+    if (!line.startsWith("#EXT-X-STREAM-INF:")) return;
+    const next = lines.slice(i + 1).find((l) => l && !l.startsWith("#"));
+    if (!next) return;
+    const height = Number((/RESOLUTION=\d+x(\d+)/.exec(line) || [])[1]) || 0;
+    const bandwidth = Number((/(?:^|[:,])BANDWIDTH=(\d+)/.exec(line) || [])[1]) || 0;
+    let url = next;
+    try { url = new URL(next, item.url).href; } catch (error) {}
+    variants.push({ url, height, bandwidth });
+  });
+  variants.sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth);
+  item.variants = variants.map(({ height, bandwidth }) => ({ height, bandwidth }));
+  item.children = variants.map((v) => v.url);
+  item.height = variants.length ? variants[0].height : 0;
+  const list = (tabMedia.get(tabId) || []).filter((m) => m === item || !item.children.includes(m.url));
+  tabMedia.set(tabId, list);
+  saveMedia();
+  updateBadge(tabId);
+}
 
 mediaApi.tabs.onUpdated.addListener((tabId, change) => {
   // A new page in the tab: what the last one played no longer applies.
