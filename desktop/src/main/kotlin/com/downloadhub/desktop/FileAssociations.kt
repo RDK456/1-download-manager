@@ -32,13 +32,16 @@ object FileAssociations {
     const val MAGNET_SCHEME = "magnet"
 
     /** What the browser extension opens to start the app when it is not running. */
-    const val WAKE_SCHEME = "onedm"
+    const val WAKE_SCHEME = "odm"
+
+    /** What extensions installed before the rename still open. */
+    private const val OLD_WAKE_SCHEME = "onedm"
 
     const val TORRENT_EXTENSION = ".torrent"
     const val TORRENT_CONTENT_TYPE = "application/x-bittorrent"
 
     private const val CLASSES = "HKCU\\Software\\Classes"
-    private const val TORRENT_PROG_ID = "1DownloadManager.Torrent"
+    private const val TORRENT_PROG_ID = "ODM.Torrent"
 
     /**
      * How `reg query` marks the start of a value's type.
@@ -82,6 +85,7 @@ object FileAssociations {
 
         // The launcher's old name, left behind by the rename; it would linger in "Open with".
         regDelete("$CLASSES\\Applications\\1DownloadManager.exe")
+        regDelete("$CLASSES\\1DownloadManager.Torrent")
 
         val command = expectedCommand(launcher)
         val icon = "\"${launcher.absolutePath}\",0"
@@ -99,6 +103,10 @@ object FileAssociations {
         regSet("$CLASSES\\$WAKE_SCHEME", "URL Protocol", "")
         regSet("$CLASSES\\$WAKE_SCHEME\\DefaultIcon", null, icon)
         regSet("$CLASSES\\$WAKE_SCHEME\\shell\\open\\command", null, command)
+
+        regSet("$CLASSES\\$OLD_WAKE_SCHEME", null, "URL:Open Download Manager")
+        regSet("$CLASSES\\$OLD_WAKE_SCHEME", "URL Protocol", "")
+        regSet("$CLASSES\\$OLD_WAKE_SCHEME\\shell\\open\\command", null, command)
 
         // The extension, through a handler name of its own.
         regSet("$CLASSES\\$TORRENT_PROG_ID", null, "BitTorrent metainfo file")
@@ -122,6 +130,7 @@ object FileAssociations {
             "$CLASSES\\$MAGNET_SCHEME",
             "$CLASSES\\$TORRENT_PROG_ID",
             "$CLASSES\\$WAKE_SCHEME",
+            "$CLASSES\\$OLD_WAKE_SCHEME",
             "$CLASSES\\$TORRENT_EXTENSION",
             "$CLASSES\\Applications\\$LAUNCHER_NAME"
         ).forEach { regDelete(it) }

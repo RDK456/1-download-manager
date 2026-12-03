@@ -56,11 +56,11 @@ async function pairWithApp(port) {
 
 // ---- starting the app when it is closed ---------------------------------------------
 //
-// An extension cannot run a program. Opening the app's own "onedm:" address asks Windows
+// An extension cannot run a program. Opening the app's own "odm:" address asks Windows
 // to start it (the browser asks the user the first time). Downloads arriving together
 // share one attempt, and after a failed one it is not tried again for a while, so a PC
 // without the app does not get a new tab for every download.
-const WAKE_ADDRESS = "onedm://open";
+const WAKE_ADDRESS = "odm://open";
 const WAKE_TIMEOUT_MS = 40000;
 const WAKE_COOLDOWN_MS = 5 * 60 * 1000;
 let waking = null;

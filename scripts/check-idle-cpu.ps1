@@ -25,7 +25,7 @@ $java = Join-Path $root 'runtime\bin\java.exe'
 if (-not (Test-Path $java)) { throw "No built app at $root. Run :desktop:createDistributable :desktop:prepareDistributable first." }
 
 $profileDir = Join-Path ([IO.Path]::GetTempPath()) "dlm-idle-cpu-$PID"
-$data = Join-Path $profileDir 'AppData\Roaming\1DownloadManager'
+$data = Join-Path $profileDir 'AppData\Roaming\ODM'
 New-Item -ItemType Directory -Force $data | Out-Null
 [IO.File]::WriteAllText("$data\settings.json", '{"setupComplete":true,"browserCaptureEnabled":false}')
 

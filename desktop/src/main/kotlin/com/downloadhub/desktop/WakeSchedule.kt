@@ -8,7 +8,7 @@ package com.downloadhub.desktop
  * asleep is up and online when the queue begins.
  */
 object WakeSchedule {
-    private fun taskName(id: String) = "1DownloadManager-Wake-" + id.filter { it.isLetterOrDigit() }
+    private fun taskName(id: String, app: String = "ODM") = "$app-Wake-" + id.filter { it.isLetterOrDigit() }
 
     fun sync(queues: List<QueueConfig>) {
         if (!System.getProperty("os.name").lowercase().contains("win")) return
@@ -28,8 +28,10 @@ object WakeSchedule {
             } else {
                 "Unregister-ScheduledTask -TaskName '$name' -Confirm:\$false -ErrorAction SilentlyContinue"
             }
+            // The task made under the old name goes, or the queue would be woken twice.
+            val old = "; Unregister-ScheduledTask -TaskName '${taskName(q.id, "1DownloadManager")}' -Confirm:\$false -ErrorAction SilentlyContinue"
             runCatching {
-                ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+                ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script + old)
                     .redirectErrorStream(true).start().waitFor(20, java.util.concurrent.TimeUnit.SECONDS)
             }
         }

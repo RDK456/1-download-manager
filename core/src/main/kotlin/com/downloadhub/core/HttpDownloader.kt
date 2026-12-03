@@ -261,7 +261,7 @@ class HttpDownloader(
             readTimeout = 35_000
             instanceFollowRedirects = true
             setRequestProperty("Accept-Encoding", "identity")
-            setRequestProperty("User-Agent", item.userAgent ?: "DownloadHub/1.0")
+            setRequestProperty("User-Agent", item.userAgent ?: "ODM/1.0")
             // After the engine's own headers, so one typed for this download wins.
             item.request.applyTo(this)
             if (range != null) {

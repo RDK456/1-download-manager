@@ -544,7 +544,7 @@ class DownloadService : Service() {
                 connectTimeout = 20_000
                 readTimeout = 30_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", item.userAgent ?: "DownloadHub/1.0")
+                setRequestProperty("User-Agent", item.userAgent ?: "ODM/1.0")
             }
             try {
                 if (connection.responseCode !in 200..299) {

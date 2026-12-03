@@ -81,7 +81,7 @@ fun DownloadSettingsScreen(
     }
     val folderName = destinationTreeUri?.let { uriString ->
         runCatching { DocumentFile.fromTreeUri(context, Uri.parse(uriString))?.name }.getOrNull()
-    } ?: "Download/DownloadHub"
+    } ?: "Download/ODM"
 
     Column(
         modifier = Modifier
@@ -113,7 +113,7 @@ fun DownloadSettingsScreen(
                     onClick = { onDestinationChange(null) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Use default Download/DownloadHub")
+                    Text("Use default Download/ODM")
                 }
             }
         }

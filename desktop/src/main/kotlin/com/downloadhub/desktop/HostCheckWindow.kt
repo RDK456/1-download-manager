@@ -51,7 +51,8 @@ internal object ChromiumRuntime {
     suspend fun start() {
         if (started) return
         started = true
-        val root = File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"), "1DownloadManager/chromium")
+        val base = File(System.getenv("LOCALAPPDATA") ?: System.getProperty("user.home"))
+        val root = File(appFolder(base, "chromium"), "chromium")
         KCEF.init(
             builder = {
                 installDir(File(root, "bundle"))

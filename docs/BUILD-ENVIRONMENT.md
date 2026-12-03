@@ -16,7 +16,7 @@ more.
 The bundled jpackage runtime cannot stand in for a JDK: jlink strips
 `java.management`, and Gradle fails to start without it.
 
-The app's own scratch directories are under `%APPDATA%\1DownloadManager`, and every
+The app's own scratch directories are under `%APPDATA%\ODM`, and every
 released build is on GitHub, so nothing user-facing depends on `%TEMP%`.
 
 ## Building

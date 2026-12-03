@@ -2,10 +2,10 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <external-path
         name="public_downloads"
-        path="Download/DownloadHub/" />
+        path="Download/ODM/" />
     <external-files-path
         name="external_downloads"
-        path="Download/DownloadHub/" />
+        path="Download/ODM/" />
     <files-path
         name="app_files"
         path="." />

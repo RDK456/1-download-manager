@@ -12,7 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # The secret is read from the app's own settings, so it is never written into this script.
-$settingsFile = Join-Path $env:APPDATA '1DownloadManager\settings.json'
+$settingsFile = Join-Path $env:APPDATA 'ODM\settings.json'
+if (-not (Test-Path -LiteralPath $settingsFile)) { $settingsFile = Join-Path $env:APPDATA '1DownloadManager\settings.json' }
 $secret = (Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json).rpcSecret
 if (-not $secret) { throw 'Turn on "Local API and command line" in Settings first.' }
 

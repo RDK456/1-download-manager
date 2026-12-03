@@ -10,7 +10,8 @@ package com.downloadhub.desktop
  */
 object AutoStart {
     private const val RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
-    private const val VALUE_NAME = "1DownloadManager"
+    private const val VALUE_NAME = "ODM"
+    private const val OLD_VALUE_NAME = "1DownloadManager"
 
     /** Passed by the Run entry, so a start at sign-in opens quietly instead of in the user's face. */
     const val SWITCH = "--minimized"
@@ -32,6 +33,10 @@ object AutoStart {
      * be stale, and a Run entry to a missing file just fails silently at every sign-in.
      */
     fun refresh() {
+        // The entry written under the old name moves to the new one.
+        if (available() && FileAssociations.regQuery(RUN_KEY, OLD_VALUE_NAME) != null && set(true)) {
+            FileAssociations.regDeleteValue(RUN_KEY, OLD_VALUE_NAME)
+        }
         if (isEnabled()) set(true)
     }
 }

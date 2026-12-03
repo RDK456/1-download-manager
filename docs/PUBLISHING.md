@@ -19,7 +19,7 @@ Files: `packaging/winget/` (for v2.2.26). Check them with `winget validate packa
 For a newer release, change the version in all three files, the installer address and
 `InstallerSha256` (`gh release view <tag> --json assets` shows each file's `digest`).
 
-Submit by copying the three files to `manifests/r/RDK456/1DownloadManager/<version>/` in a
+Submit by copying the three files to `manifests/r/RDK456/OpenDownloadManager/<version>/` in a
 fork of [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) and opening a
 pull request. Microsoft's checks and a reviewer decide.
 

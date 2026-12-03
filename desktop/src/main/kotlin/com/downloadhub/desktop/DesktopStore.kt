@@ -12,17 +12,40 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
+ * The app's folder under [base]. Before the rename it was "1DownloadManager": the packaged app
+ * moves that once and leaves a junction behind, so saved paths and a loaded browser extension
+ * still resolve. A dev or test run never moves anything.
+ */
+internal fun appFolder(
+    base: File,
+    marker: String,
+    move: Boolean = FileAssociations.launcherExe() != null,
+    link: (File, File) -> Unit = { from, to ->
+        ProcessBuilder("cmd.exe", "/c", "mklink", "/J", from.absolutePath, to.absolutePath).start().waitFor()
+    }
+): File {
+    val now = File(base, "ODM")
+    val old = File(base, "1DownloadManager")
+    if (File(now, marker).exists() || !File(old, marker).exists()) return now
+    if (!move) return old
+    // An empty or half-made new folder must not hide the real data.
+    if (now.exists() && !now.delete()) now.renameTo(File(base, "ODM.stray-" + System.currentTimeMillis()))
+    // Fails while another copy holds a file open; that copy's folder is then shared until next start.
+    if (!old.renameTo(now)) return old
+    runCatching { link(old, now) }
+    return now
+}
+
+/**
  * Where the desktop app keeps its state.
  *
  * Settings and the download queue live under the user's profile rather than beside
  * the executable, so replacing or upgrading the install never loses the queue.
  */
 object AppPaths {
-    private const val APP_DIR = "1DownloadManager"
-
     val home: File by lazy {
         val base = System.getProperty("user.home") ?: "."
-        File(base, "AppData" + File.separator + "Roaming" + File.separator + APP_DIR).apply { mkdirs() }
+        appFolder(File(base, "AppData" + File.separator + "Roaming"), "settings.json").apply { mkdirs() }
     }
 
     val settingsFile: File get() = File(home, "settings.json")
@@ -82,8 +105,9 @@ object AppPaths {
     val legacyWorkDir: File get() = File(home, "cache/work")
 
     val defaultDownloadDir: File by lazy {
-        File(System.getProperty("user.home") ?: ".", "Downloads" + File.separator + "DownloadHub")
-            .apply { mkdirs() }
+        val downloads = File(System.getProperty("user.home") ?: ".", "Downloads")
+        // A folder already holding downloads stays in use; only a new setup gets the new name.
+        (File(downloads, "DownloadHub").takeIf { it.isDirectory } ?: File(downloads, "ODM")).apply { mkdirs() }
     }
 
     val toolsDir: File by lazy { File(cacheDirectory, "tools").apply { mkdirs() } }

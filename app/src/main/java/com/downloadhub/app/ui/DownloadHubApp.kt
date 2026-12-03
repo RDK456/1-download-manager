@@ -1446,7 +1446,7 @@ private fun SettingsScreen(
         runCatching {
             DocumentFile.fromTreeUri(context, Uri.parse(uriString))?.name
         }.getOrNull()
-    } ?: "Download/DownloadHub"
+    } ?: "Download/ODM"
 
     Column(
         modifier = Modifier

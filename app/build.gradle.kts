@@ -24,7 +24,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.downloadhub.app"
+        applicationId = "com.opendownloadmanager.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 86

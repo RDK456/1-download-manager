@@ -23,12 +23,12 @@ data class PublishedTarget(
 class DownloadStorage(private val context: Context) {
     private val publicRoot = File(
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-        "DownloadHub"
+        "ODM"
     )
     private val fallbackRoot = File(
         context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
             ?: File(context.filesDir, "downloads"),
-        "DownloadHub"
+        "ODM"
     )
 
     /** Default visible destination when the user has not selected a SAF folder. */
@@ -148,7 +148,7 @@ class DownloadStorage(private val context: Context) {
 
     /**
      * Publishes a completed file to the selected SAF tree, or to the default
-     * Download/DownloadHub folder when no tree was selected.
+     * Download/ODM folder when no tree was selected.
      */
     fun publishFile(
         source: File,
