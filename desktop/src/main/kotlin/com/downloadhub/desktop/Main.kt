@@ -484,7 +484,11 @@ fun main(args: Array<String>) {
                                 showNew = false
                                 grabLinks.addAll(links.filter { it !in grabLinks })
                             },
-                            onDismiss = { showNew = false }
+                            onDismiss = { showNew = false },
+                            onPage = { link ->
+                                showNew = false
+                                BrowserSession.pasted = link
+                            }
                         )
                     }
 

@@ -246,6 +246,8 @@ internal object BrowserSession {
     var current by mutableIntStateOf(0)
     var showFiles by mutableStateOf(DesktopBrowserState.devStart != null)
     var screen by mutableStateOf(BrowserScreen.PAGE)
+    /** A web page pasted into New download, waiting for the browser to open it. */
+    var pasted by mutableStateOf<String?>(null)
     /** What is being typed in the address bar, for suggestions; null when not editing. */
     var typing by mutableStateOf<String?>(null)
     var finding by mutableStateOf(false)
@@ -654,6 +656,12 @@ internal fun pageHostOf(url: String): String =
 private fun BrowserBody() = with(BrowserSession) {
     val tab = tab ?: return@with
     val palette = AppTheme.Palette
+    LaunchedEffect(pasted) {
+        val url = pasted ?: return@LaunchedEffect
+        pasted = null
+        if (tabs.size < MAX_TABS) newTab(url) else BrowserSession.tab?.let { load(it, url) }
+        showFiles = true
+    }
     LaunchedEffect(notice) {
         if (notice != null) { kotlinx.coroutines.delay(2_500); notice = null }
     }

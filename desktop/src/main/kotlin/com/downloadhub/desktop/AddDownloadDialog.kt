@@ -64,6 +64,7 @@ import com.downloadhub.core.TorrentSelection
 import com.downloadhub.core.TorrentStopCondition
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.Icon
@@ -94,7 +95,9 @@ fun NewDownloadDialog(
     onSubmit: (PendingDownload) -> Unit,
     onDismiss: () -> Unit,
     /** Several links, or a numbered range like `file[01-20].jpg`: queued together. */
-    onBatch: (List<String>) -> Unit = {}
+    onBatch: (List<String>) -> Unit = {},
+    /** The link is a web page: list the files on it instead of saving the page. */
+    onPage: (String) -> Unit = {}
 ) {
     // Starts with a link already on the clipboard, as AB Download Manager does: the usual
     // way to get here is having just copied one.
@@ -105,11 +108,20 @@ fun NewDownloadDialog(
     val linkFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { linkFocus.requestFocus() } }
     val batch = remember(link) { com.downloadhub.core.BatchLinks.expand(link) }.takeIf { it.size > 1 }
+    // Closing the dialog cancels the check with it.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
     fun next() {
+        if (checking) return
         if (batch != null) return onBatch(batch)
         val pending = PendingDownload.forLink(link)
         if (pending == null) {
             problem = "That is not a link, a magnet or a file on this computer."
+        } else if (!pending.isTorrent && LinkParser.sourceFor(pending.link) == com.downloadhub.core.DownloadSource.HTTP) {
+            checking = true
+            scope.launch {
+                if (com.downloadhub.core.PageScanner().isPage(pending.link)) onPage(pending.link) else onSubmit(pending)
+            }
         } else {
             onSubmit(pending)
         }
@@ -164,7 +176,9 @@ fun NewDownloadDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { next() }, enabled = link.isNotBlank()) { Text(if (batch != null) "Queue ${batch.size} links" else "Next") }
+            Button(onClick = { next() }, enabled = link.isNotBlank() && !checking) {
+                Text(if (checking) "Checking the link…" else if (batch != null) "Queue ${batch.size} links" else "Next")
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )

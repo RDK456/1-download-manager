@@ -166,6 +166,9 @@ open class BrowserActivity : ComponentActivity() {
     internal var fullScreen by mutableStateOf<View?>(null)
     internal var findText by mutableStateOf("")
 
+    /** Set when opened on a pasted page, so the screen shows its files list. */
+    internal var wantFiles by mutableStateOf(false)
+
     /** Addresses of tabs closed this session, newest last. */
     internal val closed = mutableStateListOf<String>()
 
@@ -209,7 +212,9 @@ open class BrowserActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) { loadHosts() }
         if (!incognito) store.tabs.takeLast(MAX_TABS).forEach { tabs.add(Tab().apply { url = it }) }
         current = tabs.lastIndex.coerceAtLeast(0)
-        if (tabs.isEmpty()) newTab(null) else select(current)
+        if (savedInstanceState != null || !openPasted(intent)) {
+            if (tabs.isEmpty()) newTab(null) else select(current)
+        }
 
         setContent {
             if (incognito) {
@@ -221,6 +226,19 @@ open class BrowserActivity : ComponentActivity() {
                 DownloadHubTheme(mode, theme) { BrowserScreen(this) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openPasted(intent)
+    }
+
+    private fun openPasted(intent: Intent): Boolean {
+        val url = intent.getStringExtra(OPEN_URL) ?: return false
+        intent.removeExtra(OPEN_URL)
+        if (newTab(url) == null) tab?.let { load(it, url) }
+        wantFiles = true
+        return true
     }
 
     override fun onResume() {
@@ -866,15 +884,19 @@ open class BrowserActivity : ComponentActivity() {
     }
 
     companion object {
-        fun open(context: Context) {
+        private const val OPEN_URL = "open_url"
+
+        fun open(context: Context, url: String? = null) {
             if (BrowserStore(context).load().alwaysIncognito && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                return openIncognito(context)
+                return openIncognito(context, url)
             }
-            context.startActivity(Intent(context, BrowserActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            start(context, BrowserActivity::class.java, url)
         }
 
-        fun openIncognito(context: Context) {
-            context.startActivity(Intent(context, IncognitoBrowserActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        fun openIncognito(context: Context, url: String? = null) = start(context, IncognitoBrowserActivity::class.java, url)
+
+        private fun start(context: Context, screen: Class<*>, url: String?) {
+            context.startActivity(Intent(context, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(OPEN_URL, url))
         }
     }
 }

@@ -259,6 +259,14 @@ fun LibraryScreen(
      * pane that has to be resized on every launch, which is the same as not being
      * resizable.
      */
+    LaunchedEffect(BrowserSession.pasted) {
+        if (BrowserSession.pasted != null) {
+            searchOpen = false
+            youTubeOpen = false
+            rssOpen = false
+            extraPanel = RailEntry.Browser
+        }
+    }
     var detailPaneHeight by rememberSaveable { mutableStateOf(PANE_DEFAULT_DP) }
     // Shut until a tab is clicked: selecting a row shows the tab strip and nothing more,
     // so the list keeps the window.

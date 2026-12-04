@@ -53,6 +53,32 @@ class PageScanner {
         }
     }
 
+    /** True when the address serves a web page rather than a file; unsure or unreachable counts as a file. */
+    suspend fun isPage(url: String): Boolean = withContext(Dispatchers.IO) {
+        val trimmed = url.trim()
+        if (!trimmed.startsWith("http://", true) && !trimmed.startsWith("https://", true)) return@withContext false
+        runCatching {
+            var current = trimmed
+            repeat(MAX_REDIRECTS + 1) {
+                val connection = open(current)
+                try {
+                    // A challenge or sign-in page (403, 503) is still a page the browser can get through.
+                    val status = connection.responseCode
+                    val location = connection.getHeaderField("Location")
+                    if (status in 300..399 && !location.isNullOrBlank()) {
+                        current = resolveLocation(current, location) ?: return@runCatching false
+                    } else {
+                        return@runCatching connection.contentType.orEmpty().contains("html", true) &&
+                            !connection.getHeaderField("Content-Disposition").orEmpty().trim().startsWith("attachment", true)
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            false
+        }.getOrDefault(false)
+    }
+
     private data class FetchedPage(val finalUrl: String, val contentType: String, val html: String)
 
     /** Fetches the page, following a few redirects by hand so the final URL is known. */

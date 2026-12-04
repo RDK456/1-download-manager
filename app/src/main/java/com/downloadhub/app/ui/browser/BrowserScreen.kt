@@ -150,6 +150,9 @@ internal fun BrowserScreen(browser: BrowserActivity) {
     val loading = tab.progress < 100
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     LaunchedEffect(dark) { browser.darkTheme = dark }
+    LaunchedEffect(browser.wantFiles) {
+        if (browser.wantFiles) { panel = Panel.FOUND; browser.wantFiles = false }
+    }
 
     fun start(files: List<FoundFile>) {
         if (prefs.streamQuality == "ask" && files.any { it.kind == "stream" }) quality = files

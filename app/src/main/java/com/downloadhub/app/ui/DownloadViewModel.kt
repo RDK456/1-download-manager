@@ -88,6 +88,9 @@ sealed interface DownloadEvent {
 
     /** A finished video or song was handed to the built-in player; show it. */
     data object OpenPlayer : DownloadEvent
+
+    /** A pasted web page: open it in the built-in browser with its files listed. */
+    data class Browse(val url: String) : DownloadEvent
 }
 
 /**
@@ -738,6 +741,21 @@ class DownloadViewModel(application: Application, private val saved: androidx.li
             if (source != DownloadSource.TORRENT && !link.startsWith("http", ignoreCase = true)) {
                 _events.emit(DownloadEvent.Message("Enter a valid http or https link"))
                 return@launch
+            }
+            // A web page typed into the add sheet is not the file wanted: list what is on it.
+            if (_editorSeed.value != null && source == DownloadSource.HTTP && fileName == null &&
+                contentDisposition == null && pendingRequest == null
+            ) {
+                if (_pageScan.value is PageScanState.Scanning) return@launch
+                _pageScan.value = PageScanState.Scanning
+                val page = com.downloadhub.core.PageScanner().isPage(link)
+                _pageScan.value = PageScanState.Idle
+                if (_editorSeed.value == null) return@launch
+                if (page) {
+                    closeEditor()
+                    _events.emit(DownloadEvent.Browse(link))
+                    return@launch
+                }
             }
             val request = DownloadCreateRequest(
                 source = source,
