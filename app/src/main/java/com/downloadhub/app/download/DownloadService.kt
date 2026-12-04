@@ -99,7 +99,15 @@ class DownloadService : Service() {
 
         // Post the ongoing notification immediately: without this Android can
         // kill a started service before it reaches the foreground.
-        startForegroundCompat(DownloadNotifications.foreground(applicationContext, emptyList()))
+        // Android 15+ refuses this for any start made while the boot broadcast is being handled
+        // (the recovery worker, a schedule), not only ResumeReceiver's. Rows stay queued.
+        try {
+            startForegroundCompat(DownloadNotifications.foreground(applicationContext, emptyList()))
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Not allowed to run in the foreground now; the queue waits", e)
+            stopSelf()
+            return
+        }
         holdWakeLock(true)
 
         observeQueue(dao)

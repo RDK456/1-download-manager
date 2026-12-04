@@ -30,6 +30,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A process started at boot outlives the boot receiver, so Application.onCreate will not
+        // run again for this launch: pick up the rows boot could only re-queue.
+        com.downloadhub.app.download.DownloadRecoveryWorker.schedule(this)
         enableEdgeToEdge()
         handleIntent(intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

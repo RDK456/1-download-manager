@@ -3,11 +3,16 @@ package com.downloadhub.app.download
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.downloadhub.app.DownloadHubApplication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/** Android 15 forbids starting a data-sync service from boot; an update may still start it. */
+internal fun startsServiceAfter(action: String?, sdk: Int): Boolean =
+    action != Intent.ACTION_BOOT_COMPLETED || sdk < Build.VERSION_CODES.VANILLA_ICE_CREAM
 
 /**
  * Carries downloads on after the app is updated or the phone restarts.
@@ -31,7 +36,7 @@ class ResumeReceiver : BroadcastReceiver() {
             try {
                 val dao = app.container.database.downloadDao()
                 dao.recoverInterrupted(System.currentTimeMillis())
-                if (dao.observeActiveCount().first() > 0) runCatching { DownloadService.start(app) }
+                if (startsServiceAfter(intent.action, Build.VERSION.SDK_INT) && dao.observeActiveCount().first() > 0) runCatching { DownloadService.start(app) }
             } finally {
                 pending.finish()
             }
